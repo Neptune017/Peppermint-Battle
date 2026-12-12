@@ -1,6 +1,6 @@
 const cardLibrary = [
   { id: 'academy-coyote', title: 'Academy', name: 'Coyote', cost: 3, attack: 3, element: 'Mind', role: 'Brawler', art: 'assets/cards/AcademyCoyote.webp', ability: 'On summon, draw an Academy Brawler from your deck.' },
-  { id: 'peppermint', title: 'Academy', name: 'Peppermint', cost: 5, attack: 5, element: 'Mind', role: 'Trickster', art: 'assets/cards/AcademyPeppermint.webp?v=20261120bm', ability: '+1 attack for each adjacent ally Academy card.' },
+  { id: 'peppermint', title: 'Academy', name: 'Peppermint', cost: 5, attack: 5, element: 'Mind', role: 'Trickster', art: 'assets/cards/AcademyPeppermint.webp?v=20261129-peppermint-face', ability: '+1 attack for each adjacent ally Academy card.' },
   { id: 'aemi', title: 'Academy', name: 'Aemi', cost: 2, attack: 2, element: 'Ignis', role: 'Shooter', art: 'assets/cards/AcademyAemi.webp?v=20261127-aemi-details', webpCrops: true, ability: 'Draw an Academy card with a different element.' },
   { id: 'kage', title: 'Academy', name: 'Kage', cost: 3, attack: 3, element: 'Dark', role: 'Blader', art: 'assets/cards/AcademyKage.webp', ability: 'Draw a Zoya card when destroyed.' },
   { id: 'ryota', title: 'Academy', name: 'Ryota', cost: 3, attack: 2, element: 'Solar', role: 'Shooter', art: 'assets/cards/AcademyRyota.webp', ability: 'Discard a card to destroy a fighter.' },
@@ -35,9 +35,9 @@ const cardLibrary = [
 const wildWestLibrary = [
   { id: 'ww-rick', title: 'Wild West', name: 'Rick', cost: 5, attack: 4, element: 'Terra', role: 'Shielder', art: 'assets/cards/WildWestRick.webp?v=rick-clean-finish', ability: 'While this is on the field, Wild West fighters gain +1 attack for each empty battle zone on both fields.' },
   { id: 'ww-wade', title: 'Wild West', name: 'Wade', cost: 5, attack: 4, element: 'Terra', role: 'Shooter', art: 'assets/cards/WildWestWade.webp?v=style-v1', ability: '+2 attack for each empty enemy battle zone.' },
-  { id: 'ww-brian', title: 'Wild West', name: 'Brian', cost: 4, attack: 3, element: 'Terra', role: 'Brawler', art: 'assets/cards/WildWestBrian.png', ability: 'On summon, return an enemy fighter to its hand.' },
-  { id: 'ww-academy-brian', title: 'Academy', name: 'Brian', type: 'Fighter', maxCopies: 1, cost: 3, attack: 3, element: 'Terra', role: 'Brawler', art: 'assets/cards/AcademyBrian.webp', ability: 'On summon, search your deck for an Academy Rick or Academy Lynda card and add it to your hand.' },
-  { id: 'ww-zodiac-guardian-brian', title: 'Zodiac Guardian', name: 'Brian', type: 'Transformation', cost: 0, attack: 5, element: 'Terra', role: 'Brawler', art: 'assets/cards/ZodiacGuardianBrian.webp', ability: 'Gains +1 attack for each Terra card on your field or in your hand.' },
+  { id: 'ww-brian', title: 'Wild West', name: 'Brian', cost: 4, attack: 3, element: 'Terra', role: 'Brawler', art: 'assets/cards/WildWestBrian.webp?v=20261128-brian-likeness', webpCrops: true, ability: 'On summon, return an enemy fighter to its hand.' },
+  { id: 'ww-academy-brian', title: 'Academy', name: 'Brian', type: 'Fighter', maxCopies: 1, cost: 3, attack: 3, element: 'Terra', role: 'Brawler', art: 'assets/cards/AcademyBrian.webp?v=20261128-brian-likeness', webpCrops: true, ability: 'On summon, search your deck for an Academy Rick or Academy Lynda card and add it to your hand.' },
+  { id: 'ww-zodiac-guardian-brian', title: 'Zodiac Guardian', name: 'Brian', type: 'Transformation', cost: 0, attack: 5, element: 'Terra', role: 'Brawler', art: 'assets/cards/ZodiacGuardianBrian.webp?v=20261128-brian-likeness', webpCrops: true, ability: 'Gains +1 attack for each Terra card on your field or in your hand.' },
   { id: 'ww-zodiac-muddy-pig', title: 'Zodiac', name: 'Muddy Pig', type: 'Creature', maxCopies: 1, cost: 2, attack: 2, element: 'Terra', role: 'Brawler', art: 'assets/cards/ZodiacMuddyPig.webp', ability: 'If Brian is on the field, draw an Avatar Gem card from your deck.' },
   { id: 'ww-blake', title: 'Wild West', name: 'Blake', cost: 3, attack: 3, element: 'Terra', role: 'Shielder', art: 'assets/cards/WildWestBlake.webp?v=style-v1', ability: 'Activate on the field: return Blake and the opposing fighter in its lane to their owners’ hands.' },
   { id: 'ww-fritz', title: 'Wild West', name: 'Fritz', cost: 2, attack: 2, element: 'Dark', role: 'Trickster', art: 'assets/cards/WIldWestFritz.webp?v=20261125art5', ability: 'On summon, return an Eggscythe from your Pandemonium Zone to your hand.' },
@@ -124,20 +124,20 @@ const winterBallLibrary = [
   { id: 'christmas-mall', title: 'Pocket World', name: 'Christmas Mall', type: 'Action', maxCopies: 3, deckCopies: 1, cost: 2, attack: 0, element: 'None', role: 'Action', art: 'assets/cards/PocketWorldChristmasMall.webp', ability: 'Once per turn, swap the position of two cards if at least one is Glacial.' },
   { id: 'academy-diamond', title: 'Academy', name: 'Diamond', type: 'Fighter', maxCopies: 1, deckCopies: 1, cost: 3, attack: 3, element: 'Aer', role: 'Healer', art: 'assets/cards/AcademyDiamond.webp', ability: 'If Topaz is on the field, summon this card with no Mana cost.' },
   { id: 'academy-topaz', title: 'Academy', name: 'Topaz', type: 'Fighter', maxCopies: 1, deckCopies: 1, cost: 4, attack: 4, element: 'Aer', role: 'Enchanter', art: 'assets/cards/AcademyTopaz.webp', ability: 'If Diamond is on the field, summon this card with no Mana cost.' },
-  { id: 'academy-dimitri', title: 'Academy', name: 'Dimitri', type: 'Fighter', maxCopies: 1, deckCopies: 1, cost: 3, attack: 3, element: 'Glacial', role: 'Blader', art: 'assets/cards/AcademyDimitri.webp', ability: 'On summon, draw an Academy card that costs 3 or 4.' },
+  { id: 'academy-dimitri', title: 'Academy', name: 'Dimitri', type: 'Fighter', maxCopies: 1, deckCopies: 1, cost: 3, attack: 3, element: 'Glacial', role: 'Blader', art: 'assets/cards/AcademyDimitri.webp?v=20261130-dimitri-tattoo', ability: 'On summon, draw an Academy card that costs 3 or 4.' },
   { id: 'wb-topaz-diamond', title: 'Winter Ball', name: 'Topaz & Diamond', type: 'Fighter', maxCopies: 1, deckCopies: 1, cost: 4, attack: 4, element: 'Aer', role: 'Enchanter', art: 'assets/cards/WinterBallTopazDiamond.webp', ability: 'Once per turn, move one of your fighters to any empty Battle Zone. Counts as both Topaz and Diamond.' },
   { id: 'wb-bearnardo', title: 'Winter Ball', name: 'Bearnardo', type: 'Creature', maxCopies: 3, deckCopies: 2, cost: 1, attack: 1, element: 'Glacial', role: 'Brawler', art: 'assets/cards/WinterBallBearnardo.webp', ability: 'On summon, reduce the cost of a Glacial card in your hand by 1.' },
-  { id: 'wb-dimitri', title: 'Winter Ball', name: 'Dimitri', maxCopies: 1, deckCopies: 1, cost: 4, attack: 4, element: 'Glacial', role: 'Blader', art: 'assets/cards/WinterBallDimitri.webp', ability: 'Gains +1 attack whenever it moves to another lane.' },
+  { id: 'wb-dimitri', title: 'Winter Ball', name: 'Dimitri', maxCopies: 1, deckCopies: 1, cost: 4, attack: 4, element: 'Glacial', role: 'Blader', art: 'assets/cards/WinterBallDimitri.webp?v=20261130-dimitri-tattoo', ability: 'Gains +1 attack whenever it moves to another lane.' },
   { id: 'wb-gillusion', title: 'Winter Ball', name: 'Gillusion', type: 'Creature', maxCopies: 3, deckCopies: 2, cost: 1, attack: 1, element: 'Aqua', role: 'Shielder', art: 'assets/cards/WinterBallGillusion.webp', ability: 'On summon, move a non-adjacent card to a free Battle Zone adjacent to its current lane.' },
   { id: 'wb-ladyfeather', title: 'Winter Ball', name: 'Ladyfeather', type: 'Creature', maxCopies: 3, deckCopies: 3, cost: 1, attack: 1, element: 'Aer', role: 'Shooter', art: 'assets/cards/WinterBallLeadyfeather.webp', ability: 'On summon, move the opposing card to a free adjacent Battle Zone.' },
   { id: 'wb-merryhound', title: 'Winter Ball', name: 'Merryhound', type: 'Creature', maxCopies: 3, deckCopies: 3, cost: 1, attack: 1, element: 'Glacial', role: 'Enchanter', art: 'assets/cards/WinterBallMerryhound.webp', ability: 'On summon, move an adjacent ally to another free Battle Zone.' },
-  { id: 'wb-rebeccah', title: 'Winter Ball', name: 'Rebeccah', maxCopies: 1, deckCopies: 1, cost: 2, attack: 2, element: 'Glacial', role: 'Enchanter', art: 'assets/cards/WinterBallRebeccah.webp', ability: 'Once per turn, move Dimitri to a free adjacent Battle Zone.' },
+  { id: 'wb-rebeccah', title: 'Winter Ball', name: 'Rebeccah', maxCopies: 1, deckCopies: 1, cost: 2, attack: 2, element: 'Glacial', role: 'Enchanter', art: 'assets/cards/WinterBallRebeccah.webp?v=20261129-rebeccah-outfit', ability: 'Once per turn, move Dimitri to a free adjacent Battle Zone.' },
   { id: 'wb-magnus', title: 'Winter Ball', name: 'Magnus', maxCopies: 1, deckCopies: 1, cost: 5, attack: 4, element: 'Glacial', role: 'Blader', art: 'assets/cards/WinterBallMagnus.webp', ability: 'Gains +1 attack whenever any card moves on the field.' },
   { id: 'wb-sageape', title: 'Winter Ball', name: 'Sageape', type: 'Creature', maxCopies: 3, deckCopies: 3, cost: 1, attack: 1, element: 'Glacial', role: 'Enchanter', art: 'assets/cards/WinterBallSageape.webp', ability: 'Discard this card from your hand to move a Glacial card to another Battle Zone.' },
   { id: 'wb-steepod', title: 'Winter Ball', name: 'Steepod', type: 'Creature', maxCopies: 3, deckCopies: 2, cost: 1, attack: 1, element: 'Glacial', role: 'Healer', art: 'assets/cards/WinterBallSteepod.webp', ability: 'Once per turn, move this card to an adjacent Battle Zone.' },
   { id: 'zodiac-swordtiger', title: 'Zodiac', name: 'Swordtiger', type: 'Creature', maxCopies: 1, deckCopies: 1, cost: 2, attack: 2, element: 'Glacial', role: 'Blader', art: 'assets/cards/ZodiacSwordtiger.webp', ability: 'On summon, if Dimitri is on the field, draw an Avatar Gem.' },
   { id: 'wb-zodiac-topaz', title: 'Zodiac Guardian', name: 'Topaz', type: 'Transformation', cost: 0, attack: 5, element: 'Aer', role: 'Enchanter', art: 'assets/cards/ZodiacGuardianTopaz.webp', ability: 'Gains +1 attack for each Aer card on the field or in your hand.' },
-  { id: 'wb-zodiac-dimitri', title: 'Zodiac Guardian', name: 'Dimitri', type: 'Transformation', cost: 0, attack: 5, element: 'Glacial', role: 'Blader', art: 'assets/cards/ZodiacGuardianDimitri.webp', ability: 'Gains +1 attack for each Glacial card on the field or in your hand.' },
+  { id: 'wb-zodiac-dimitri', title: 'Zodiac Guardian', name: 'Dimitri', type: 'Transformation', cost: 0, attack: 5, element: 'Glacial', role: 'Blader', art: 'assets/cards/ZodiacGuardianDimitri.webp?v=20261130-dimitri-tattoo', ability: 'Gains +1 attack for each Glacial card on the field or in your hand.' },
   { id: 'wb-zodiac-cloud-goat', title: 'Zodiac', name: 'Cloud Goat', type: 'Creature', maxCopies: 1, cost: 2, attack: 2, element: 'Aer', role: 'Enchanter', art: 'assets/cards/ZodiacCloudGoat.webp', ability: 'If Topaz is on the field, draw an Avatar Gem card from your deck.' },
   { ...cardLibrary.find((card) => card.id === 'avatar-gem'), maxCopies: 1, deckCopies: 1 },
   { ...cardLibrary.find((card) => card.id === 'zodiac-egg'), deckCopies: 1 },
@@ -200,7 +200,7 @@ const isSewerAvatar = (id) => id === 'academy-ryuu' || id.startsWith('ts-');
 const aemiArtworkIds = new Set(['aemi', 'ts-aemi', 'ts-zodiac-aemi']);
 const profileAvatarId = (id) => id === 'ww-academy-fritz' ? 'academy-fritz' : id;
 window.peppermintProfileAvatarId = profileAvatarId;
-const avatarPortrait = (id) => `assets/avatar-headshots/${profileAvatarId(id)}.webp?v=${profileAvatarId(id) === 'academy-fritz' ? '20261127-fritz-familiar' : aemiArtworkIds.has(id) ? '20261127-aemi-details' : '20261127-square-portraits'}`;
+const avatarPortrait = (id) => `assets/avatar-headshots/${profileAvatarId(id)}.webp?v=${['academy-dimitri', 'wb-dimitri', 'wb-zodiac-dimitri'].includes(profileAvatarId(id)) ? '20261130-dimitri-tattoo' : profileAvatarId(id) === 'peppermint' ? '20261129-peppermint-face' : profileAvatarId(id) === 'academy-fritz' ? '20261127-fritz-familiar' : aemiArtworkIds.has(id) ? '20261127-aemi-details' : '20261127-square-portraits'}`;
 const isFighterCard = (card) => (card.type || 'Fighter') === 'Fighter' && Boolean(card.role) && displayedCardType(card) === 'Fighter';
 const avatarLabel = (card) => `${card.title ? card.title + ' ' : ''}${card.name}`;
 const playerProfileName = (user) => user?.nickname || user?.email?.split('@')[0] || '';
@@ -775,7 +775,11 @@ function cardMarkup(card, enemy = false, compact = false) {
     }
     const refreshedCrop = card.webpCrops || ['horatio', 'dharma', 'aemi', 'ww-fritz'].includes(card.id);
     const cropExtension = refreshedCrop ? '.webp' : '.jpg';
-    const cropVersion = card.webpCrops && card.art.includes('?v=')
+    const cropVersion = ['academy-dimitri', 'wb-dimitri', 'wb-zodiac-dimitri'].includes(card.id) ? '20261130-dimitri-tattoo'
+      : card.id === 'wb-rebeccah' ? '20261129-rebeccah-outfit'
+      : card.id === 'peppermint'
+      ? '20261129-peppermint-face'
+      : card.webpCrops && card.art.includes('?v=')
       ? card.art.split('?v=')[1]
       : refreshedCrop ? '20261125-updated-cuts' : '20261124-face-crops';
     const crop = (variant) => `assets/cards/crops/${variant}/${filename.replace(/\.[^.]+$/, cropExtension)}?v=${cropVersion}`;
@@ -829,6 +833,11 @@ function adjacentZones(index) {
 }
 function slotsInLane(column) {
   return match.formationMode ? [column, column + LANE_COUNT] : [column];
+}
+function emptyAttackBonusZones(owner) {
+  const zones = owner?.lanes || [];
+  const eligible = match.formationMode ? zones.slice(0, LANE_COUNT) : zones;
+  return eligible.filter((unit) => !unit).length;
 }
 function battleZoneLabel(index) {
   if (!match.formationMode) return 'Lane ' + (index + 1);
@@ -931,8 +940,25 @@ function attackBreakdown(card, owner, { attacking = false, defending = false, ta
   if (enchanterAuras) { attack += enchanterAuras; reasons.push(`Enchanter +${enchanterAuras}`); enchanters.forEach((unit) => addModifier(1, unit.name)); }
   if (card.id === 'peppermint') { const academyNeighbors = adjacent.filter((n) => owner.lanes[n]?.title === 'Academy').length; if (academyNeighbors) { attack += academyNeighbors; reasons.push(`Academy allies +${academyNeighbors}`); addModifier(academyNeighbors, card.name); } }
   const wildWestRick = owner.lanes.find((unit) => unit?.id === 'ww-rick');
-  if (card.title === 'Wild West' && wildWestRick) { const opponent = owner === match.player ? match.opponent : match.player; const emptyZones = [...owner.lanes, ...(opponent?.lanes || [])].filter((unit) => !unit).length; if (emptyZones) { attack += emptyZones; reasons.push(`Wild West Rick +${emptyZones}`); addModifier(emptyZones, wildWestRick.name); } }
-  if (card.id === 'ww-wade') { const opponent = owner === match.player ? match.opponent : match.player; const bonus = (opponent?.lanes || []).filter((unit) => !unit).length * 2; if (bonus) { attack += bonus; reasons.push(`Empty enemy zones +${bonus}`); addModifier(bonus, card.name); } }
+  if (card.title === 'Wild West' && wildWestRick) {
+    const rival = owner === match.player ? match.opponent : match.player;
+    const bonus = emptyAttackBonusZones(owner) + emptyAttackBonusZones(rival);
+    if (bonus) {
+      attack += bonus;
+      reasons.push(`Wild West Rick +${bonus}`);
+      addModifier(bonus, wildWestRick.name);
+    }
+  }
+  if (card.id === 'ww-wade') {
+    const rival = owner === match.player ? match.opponent : match.player;
+    const bonus = emptyAttackBonusZones(rival) * 2;
+    if (bonus) {
+      attack += bonus;
+      const zones = match.formationMode ? 'front slots' : 'zones';
+      reasons.push(`Empty enemy ${zones} +${bonus}`);
+      addModifier(bonus, card.name);
+    }
+  }
   if (card.id === 'ww-littlebeak' && match.active !== (owner === match.player ? 'player' : 'opponent')) { attack++; reasons.push('Littlebeak enemy-turn +1'); addModifier(1, card.name); }
   if (match.fieldCard?.id === 'toy-store' && index >= 0 && card.cost === 1 && ['Fighter', 'Creature'].includes(card.type || 'Fighter')) { attack++; reasons.push('Toy Store +1'); addModifier(1, 'Toy Store'); }
   if (match.fieldCard?.id === 'cactus-creek' && index >= 0 && card.title === 'Wild West' && match.active === (owner === match.player ? 'opponent' : 'player')) { attack++; reasons.push('Cactus Creek +1'); addModifier(1, 'Cactus Creek'); }
@@ -994,7 +1020,12 @@ const formationClassAbilities = {
   Shooter: 'From the front slot, can shoot the opposite back slot or an adjacent front slot. From the back slot, can shoot only the rival’s front slot in the same lane.',
   Enchanter: 'Adjacent allies gain +1 attack, including the ally in the other row of the same lane.',
   Healer: 'On summon, return a card from your Pandemonium Zone to your hand.',
-  Summoner: 'This class bonds with a Familiar in an empty Life Zone in modes that use them.',
+  Summoner: 'On summon in a front slot, you may summon a same-element Creature from your hand into the empty slot behind it for free. The Creature follows normal attack rules.',
+};
+const formationCardAbilities = {
+  'health-potion': 'Return a card from your Pandemonium Zone to your hand.',
+  'ww-rick': 'While this is on the field, Wild West fighters gain +1 attack for each empty front slot on either side.',
+  'ww-wade': '+2 attack for each empty rival front slot.',
 };
 
 const sewerMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1189,9 +1220,7 @@ function showCardTooltip(card, event) {
   const controls = controlButtons.length ? `<div class="tooltip-card-controls">${controlButtons.join('')}</div>` : '';
   const artwork = card.art ? '<img src="' + card.art + '" alt="" />' : '<div class="tooltip-art-fallback">✦</div>';
   const classCopy = (match.formationMode && owner && formationClassAbilities[card.role]) || classAbilities[card.role];
-  const abilityCopy = match.formationMode && card.id === 'health-potion'
-    ? 'Return a card from your Pandemonium Zone to your hand.'
-    : card.ability;
+  const abilityCopy = (match.formationMode && formationCardAbilities[card.id]) || card.ability;
   const classAbility = hasCardClass(card) && classCopy ? `<div class="tooltip-class-ability"><b>${card.role} class ability</b><span>${classCopy}</span></div>` : '';
   const tooltipIcon = elementIcons[card.element] ? `<img class="element-icon" src="assets/icons/${elementIcons[card.element]}.webp" alt="" />` : '';
   const elementLabel = card.element === 'None' ? 'Neutral' : card.element;
@@ -2276,6 +2305,30 @@ function triggerOnSummon(card, owner, laneIndex) {
   if (card.id === 'ts-spider') return resolveTriggerOnSummon(card, owner, laneIndex);
   return trackCombatCue(card, owner, laneIndex, () => resolveTriggerOnSummon(card, owner, laneIndex), { reveal: card.id === 'valhalla-morrikyn' && Boolean((owner === match.player ? match.opponent : match.player).deck.length) });
 }
+function summonBehindSummoner(owner, summoner, front) {
+  if (isBackZone(front)) return;
+  const [, back] = slotsInLane(front);
+  if (owner.lanes[front] !== summoner || owner.lanes[back] !== null) return;
+  const eligible = (card) => card.type === 'Creature' && card.element === summoner.element;
+  const choices = owner.hand.filter(eligible).map((card) => ({
+    value: card.instance, label: card.name, detail: `${battleZoneLabel(back)} · summon for free`,
+  }));
+  if (!choices.length) return;
+  chooseEffect(owner, 'Summoner · Summon a Creature', 'Choose a same-element Creature to summon behind this card for free.', choices, (instance) => {
+    if (match.over || owner.lanes[front] !== summoner || owner.lanes[back] !== null) return;
+    const handIndex = owner.hand.findIndex((card) => card.instance === instance && eligible(card));
+    if (handIndex < 0) return;
+    const [creature] = owner.hand.splice(handIndex, 1);
+    creature.ready = false;
+    creature.attacked = false;
+    creature.attacksThisTurn = 0;
+    owner.lanes[back] = creature;
+    render();
+    animateSummon(owner, back, creature).then(() => {
+      if (!match.over && owner.lanes[back] === creature) triggerOnSummon(creature, owner, back);
+    });
+  });
+}
 function resolveSewerSummon(card, owner, opponent) {
   if (card.id === 'ts-big-troll') {
     const trolls = [...owner.lanes, ...opponent.lanes].filter((unit) => ['ts-troll-boy', 'ts-troll-girl'].includes(unit?.id)).length;
@@ -2517,7 +2570,9 @@ function resolveTriggerOnSummon(card, owner, laneIndex) {
   }
   if (card.id === 'ip-coyote') card.doubleAttackReady = false;
   if (card.id === 'ip-pinebeak') drawMatching(owner, (candidate) => candidate.title === 'Island Paradise' && candidate.type === 'Creature', 'Island Paradise Creature');
-  if (!match.formationMode && card.role === 'Summoner') {
+  if (match.formationMode && card.role === 'Summoner') {
+    summonBehindSummoner(owner, card, laneIndex);
+  } else if (card.role === 'Summoner') {
     if (!owner.life.middle[laneIndex] && !familiarAtLane(owner, laneIndex)) {
       const choices = owner.hand.flatMap((held, handIndex) => held.type === 'Creature' && held.element === card.element ? [{ value: String(handIndex), label: held.name, detail: `${held.element} · Familiar for ${card.name}` }] : []);
       chooseEffect(owner, 'Summoner: choose a Familiar', 'This lane’s Life Zone is empty. Choose a same-element Creature to become this fighter’s Familiar.', choices, (handIndex) => {
@@ -3137,7 +3192,16 @@ function setResultCharacterArt(playerWon) {
   setResultCharacterImage('result-opponent-character-art', opponentCard, playerWon ? 'loss' : 'victory');
 }
 const revisedCharacterPoses = new Set(['academy-fritz', 'academy-ryuu', 'lt-rat-king', 'ww-blake']);
-const poseArtVersion = (id, fallback) => revisedCharacterPoses.has(id)
+const brianPoseIds = new Set(['ww-brian', 'ww-academy-brian', 'ww-zodiac-guardian-brian']);
+const poseArtVersion = (id, fallback) => ['academy-dimitri', 'winter-ball-dimitri', 'wb-zodiac-dimitri'].includes(id)
+  ? '20261130-dimitri-tattoo'
+  : id === 'peppermint'
+  ? '20261129-peppermint-face'
+  : brianPoseIds.has(id)
+  ? '20261128-brian-likeness'
+  : id === 'wb-zodiac-topaz'
+  ? '20261128-topaz-clean'
+  : revisedCharacterPoses.has(id)
   ? '20261127-character-designs'
   : ['ts-aemi', 'ts-zodiac-aemi'].includes(id)
   ? '20261127-aemi-sprites-clean'
@@ -3654,10 +3718,9 @@ document.querySelectorAll('[data-battle-mode]').forEach((button) => button.addEv
   document.querySelectorAll('[data-battle-mode]').forEach((option) => { const selected = option === button; option.classList.toggle('selected', selected); option.setAttribute('aria-pressed', String(selected)); });
   document.getElementById('player-deck-picker-group').classList.toggle('hidden', !['standard', 'formation'].includes(selectedBattleMode)); document.getElementById('rival-deck-picker-group').classList.toggle('hidden', selectedBattleMode === 'tutorial');
 }));
-// Cap oversized heads against the shared portrait height. The pose keeps its original proportions.
-const versusTargetHeadHeight = 0.125;
-const versusGroundGap = 0.005;
-// Each frame records visible height, transparent space below, inside offset (%), and head height.
+// Each frame records visible height, transparent space below, inside offset (%), head height,
+// and an optional display scale for poses that need more room.
+// Measure the head from the crown to the chin, excluding separate effects and accessories.
 // Vertical measurements are fractions of the source image height.
 const versusStanceFrames = new Map([
   ['academy-diamond', [0.9909, 0.0068, 1.7, 0.143]],
@@ -3680,12 +3743,12 @@ const versusStanceFrames = new Map([
   ['wb-magnus', [0.9916, 0.003, 1.7, 0.133]],
   ['wb-topaz-diamond', [0.9764, 0.0114, 0, 0.12]],
   ['wb-rebeccah', [0.981, 0.0061, 1.7, 0.127]],
-  ['winter-ball-dimitri', [0.9808, 0.0124, 27, 0.127]],
-  ['wb-zodiac-dimitri', [0.9676, 0.0294, 1.7, 0.18]],
-  ['wb-zodiac-topaz', [0.9902, 0.0029, 1.7, 0.187]],
+  ['winter-ball-dimitri', [0.9808, 0.0124, 27, 0.19]],
+  ['wb-zodiac-dimitri', [0.9676, 0.0294, 1.7, 0.151]],
+  ['wb-zodiac-topaz', [0.9922, 0.0029, 1.7, 0.187, 1.27]],
   ['academy-ryuu', [0.9751, 0.0142, 1.7, 0.121]],
   ['ts-zenon', [0.9707, 0.0195, 1.7, 0.187]],
-  ['ts-momozan', [0.9903, 0.0048, 1.7, 0.207]],
+  ['ts-momozan', [0.9903, 0.0048, 1.7, 0.2, 1.32]],
   ['ts-ryuu', [0.965, 0.0191, 1.7, 0.14]],
   ['ts-aemi', [0.9727, 0.0143, 1.7, 0.133]],
   ['ts-elyza', [0.9883, 0.0049, 1.7, 0.217]],
@@ -3715,7 +3778,7 @@ const versusStanceFrames = new Map([
   ['ww-academy-brian', [0.9848, 0.0083, 7.9698, 0.153]],
   ['ww-academy-rick', [0.9811, 0.0091, 2.0508, 0.143]],
   ['ww-blake', [0.9902, 0.002, 0.7161, 0.172]],
-  ['ww-brian', [0.993, 0.0023, 0.9024, 0.207]],
+  ['ww-brian', [0.993, 0.0023, 0.9024, 0.158]],
   ['ww-fritz', [0.9878, 0.0084, 6.7613, 0.167]],
   ['ww-medusa', [0.9813, 0.0107, 2.4251, 0.19]],
   ['ww-wade', [0.9855, 0.0053, 1.3344, 0.117]],
@@ -3735,11 +3798,11 @@ function setVersusCharacterImage(elementId, card) {
   if (image.dataset.versusArt !== url) {
     image.dataset.versusArt = url;
     if (frame) {
-      const [visibleHeight, bottomPadding, offsetInner, headHeight] = frame;
-      const poseScale = Math.min((1 - versusGroundGap) / visibleHeight, versusTargetHeadHeight / headHeight);
+      const [visibleHeight, bottomPadding, offsetInner, headHeight, displayScale = 1] = frame;
       image.dataset.versusStance = assetId;
-      image.style.setProperty('--stance-height-scale', poseScale);
-      image.style.setProperty('--stance-offset-bottom', versusGroundGap - bottomPadding * poseScale);
+      image.style.setProperty('--stance-visible-to-image', 1 / visibleHeight);
+      image.style.setProperty('--stance-head-to-image', displayScale / headHeight);
+      image.style.setProperty('--stance-bottom-padding', bottomPadding);
       image.style.setProperty('--stance-offset-inner', `${offsetInner}%`);
     } else {
       delete image.dataset.versusStance;

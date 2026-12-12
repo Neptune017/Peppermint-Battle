@@ -103,8 +103,13 @@
 
 .versus-portrait > img[data-versus-stance] {
   --stance-pan: max(var(--stance-offset-inner), calc(32% - 50cqw));
-  bottom: calc(100cqh * var(--stance-offset-bottom));
-  height: calc(100cqh * var(--stance-height-scale));
+  --stance-head-size: min(12.5cqh, 32cqw);
+  --stance-render-height: min(calc(var(--stance-head-size) * var(--stance-head-to-image)), calc(99.5cqh * var(--stance-visible-to-image)));
+  bottom: calc(0.5cqh - var(--stance-render-height) * var(--stance-bottom-padding));
+  height: var(--stance-render-height);
+}
+.versus-portrait > img[data-versus-stance="winter-ball-dimitri"] {
+  --stance-pan: max(var(--stance-offset-inner), calc(56% - 50cqw));
 }
 .versus-portrait > img[data-versus-stance="wb-topaz-diamond"] {
   --stance-pan: max(0px, calc(49% - 50cqw));
