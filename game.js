@@ -34,7 +34,7 @@ const cardLibrary = [
 ];
 const wildWestLibrary = [
   { id: 'ww-rick', title: 'Wild West', name: 'Rick', cost: 5, attack: 4, element: 'Terra', role: 'Shielder', art: 'assets/cards/WildWestRick.webp?v=rick-clean-finish', ability: 'While this is on the field, Wild West fighters gain +1 attack for each empty battle zone on both fields.' },
-  { id: 'ww-wade', title: 'Wild West', name: 'Wade', cost: 5, attack: 4, element: 'Terra', role: 'Shooter', art: 'assets/cards/WildWestWade.webp?v=style-v1', ability: '+2 attack for each empty enemy battle zone.' },
+  { id: 'ww-wade', title: 'Wild West', name: 'Wade', cost: 5, attack: 4, element: 'Terra', role: 'Shooter', art: 'assets/cards/WildWestWade.webp?v=20261213-wade', ability: '+2 attack for each empty enemy battle zone.' },
   { id: 'ww-brian', title: 'Wild West', name: 'Brian', cost: 4, attack: 3, element: 'Terra', role: 'Brawler', art: 'assets/cards/WildWestBrian.webp?v=20261128-brian-likeness', webpCrops: true, ability: 'On summon, return an enemy fighter to its hand.' },
   { id: 'ww-academy-brian', title: 'Academy', name: 'Brian', type: 'Fighter', maxCopies: 1, cost: 3, attack: 3, element: 'Terra', role: 'Brawler', art: 'assets/cards/AcademyBrian.webp?v=20261128-brian-likeness', webpCrops: true, ability: 'On summon, search your deck for an Academy Rick or Academy Lynda card and add it to your hand.' },
   { id: 'ww-zodiac-guardian-brian', title: 'Zodiac Guardian', name: 'Brian', type: 'Transformation', cost: 0, attack: 5, element: 'Terra', role: 'Brawler', art: 'assets/cards/ZodiacGuardianBrian.webp?v=20261128-brian-likeness', webpCrops: true, ability: 'Gains +1 attack for each Terra card on your field or in your hand.' },
@@ -200,7 +200,7 @@ const isSewerAvatar = (id) => id === 'academy-ryuu' || id.startsWith('ts-');
 const aemiArtworkIds = new Set(['aemi', 'ts-aemi', 'ts-zodiac-aemi']);
 const profileAvatarId = (id) => id === 'ww-academy-fritz' ? 'academy-fritz' : id;
 window.peppermintProfileAvatarId = profileAvatarId;
-const avatarPortrait = (id) => `assets/avatar-headshots/${profileAvatarId(id)}.webp?v=${['academy-dimitri', 'wb-dimitri', 'wb-zodiac-dimitri'].includes(profileAvatarId(id)) ? '20261130-dimitri-tattoo' : profileAvatarId(id) === 'peppermint' ? '20261129-peppermint-face' : profileAvatarId(id) === 'academy-fritz' ? '20261127-fritz-familiar' : aemiArtworkIds.has(id) ? '20261127-aemi-details' : '20261127-square-portraits'}`;
+const avatarPortrait = (id) => `assets/avatar-headshots/${profileAvatarId(id)}.webp?v=${profileAvatarId(id) === 'ww-wade' ? '20261213-wade' : ['academy-dimitri', 'wb-dimitri', 'wb-zodiac-dimitri'].includes(profileAvatarId(id)) ? '20261130-dimitri-tattoo' : profileAvatarId(id) === 'peppermint' ? '20261129-peppermint-face' : profileAvatarId(id) === 'academy-fritz' ? '20261127-fritz-familiar' : aemiArtworkIds.has(id) ? '20261127-aemi-details' : '20261127-square-portraits'}`;
 const isFighterCard = (card) => (card.type || 'Fighter') === 'Fighter' && Boolean(card.role) && displayedCardType(card) === 'Fighter';
 const avatarLabel = (card) => `${card.title ? card.title + ' ' : ''}${card.name}`;
 const playerProfileName = (user) => user?.nickname || user?.email?.split('@')[0] || '';
@@ -775,7 +775,7 @@ function cardMarkup(card, enemy = false, compact = false) {
     }
     const refreshedCrop = card.webpCrops || ['horatio', 'dharma', 'aemi', 'ww-fritz'].includes(card.id);
     const cropExtension = refreshedCrop ? '.webp' : '.jpg';
-    const cropVersion = ['academy-dimitri', 'wb-dimitri', 'wb-zodiac-dimitri'].includes(card.id) ? '20261130-dimitri-tattoo'
+    const cropVersion = card.id === 'ww-wade' ? '20261213-wade' : ['academy-dimitri', 'wb-dimitri', 'wb-zodiac-dimitri'].includes(card.id) ? '20261130-dimitri-tattoo'
       : card.id === 'wb-rebeccah' ? '20261129-rebeccah-outfit'
       : card.id === 'peppermint'
       ? '20261129-peppermint-face'
@@ -3193,7 +3193,7 @@ function setResultCharacterArt(playerWon) {
 }
 const revisedCharacterPoses = new Set(['academy-fritz', 'academy-ryuu', 'lt-rat-king', 'ww-blake']);
 const brianPoseIds = new Set(['ww-brian', 'ww-academy-brian', 'ww-zodiac-guardian-brian']);
-const poseArtVersion = (id, fallback) => ['academy-dimitri', 'winter-ball-dimitri', 'wb-zodiac-dimitri'].includes(id)
+const poseArtVersion = (id, fallback) => id === 'ww-wade' ? '20261213-wade' : ['academy-dimitri', 'winter-ball-dimitri', 'wb-zodiac-dimitri'].includes(id)
   ? '20261130-dimitri-tattoo'
   : id === 'peppermint'
   ? '20261129-peppermint-face'
