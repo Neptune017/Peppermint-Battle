@@ -11,7 +11,7 @@
   <link rel="icon" href="favicon.ico" />
   <link rel="stylesheet" href="styles.css?v=20261124-cinzel-manrope" />
   <link rel="stylesheet" href="enhancements.css?v=20261128-versus-head-size" />
-  <link rel="stylesheet" href="effects.css?v=hero2" />
+  <link rel="stylesheet" href="effects.css?v=vs6" />
   <link rel="stylesheet" href="auth.css?v=20261125-versus-v1" />
   <link rel="stylesheet" href="boosters.css?v=hero1" />
   <link rel="stylesheet" href="ui-tweaks.css?v=20261128-formation-field" />
@@ -25,7 +25,7 @@
 [data-battle-mode][hidden],#body-decks[hidden]{display:none!important}
 #body-decks{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
 #body-decks button{font:inherit;font-size:12px;color:#ffe9b2;background:#21182b;border:1px solid #997144;border-radius:8px;padding:5px;cursor:pointer}
-</style><link rel="stylesheet" href="news.css"></head>
+</style><link rel="stylesheet" href="news.css?v=4"><link rel="stylesheet" href="tournament.css?v=9"></head>
 <body>
   <video id="island-paradise-background" class="field-background-video" data-field-video="ip-field" muted loop playsinline preload="none" poster="assets/backgrounds/island-paradise.webp" aria-hidden="true" tabindex="-1"><source src="assets/backgrounds/island-paradise-field-loop.webm" type="video/webm" /></video>
   <video class="field-background-video" data-field-video="ts-field" muted loop playsinline preload="none" poster="assets/backgrounds/field-toxic-sewers.webp" aria-hidden="true" tabindex="-1"><source src="assets/backgrounds/toxic-sewers-field-loop.webm" type="video/webm" /></video>
@@ -157,6 +157,7 @@
   </main>
     <dialog id="account-dialog" class="rules-dialog account-dialog" aria-labelledby="account-title"><button class="close-dialog" id="close-account" aria-label="Close player account">×</button><span class="eyebrow">PLAYER ACCOUNT</span><h2 id="account-title">Sign in</h2><p id="account-description">Sign in to keep your player profile and save data attached to your account.</p><p id="account-status" class="account-status" role="status" aria-live="polite"></p><form id="account-form" class="account-form"><label id="account-nickname-signup-group" class="hidden">Nickname<input id="account-nickname-signup" type="text" autocomplete="nickname" minlength="2" maxlength="24" placeholder="Choose a player name" /></label><label>Email<input id="account-email" type="email" autocomplete="email" required /></label><label>Password<input id="account-password" type="password" autocomplete="current-password" minlength="8" required /></label><button class="end-turn account-submit" id="account-submit" type="submit">SIGN IN</button></form><section id="account-signed-in" class="account-signed-in hidden"><strong id="account-email-label"></strong><span>Manage your player profile and sign-in details.</span><h3 class="account-avatar-heading">BATTLE PORTRAIT</h3><div id="account-avatar-choices" class="account-avatar-choices" aria-label="Choose a fighter profile picture"></div><form id="account-profile-form" class="account-profile-form"><label>Nickname<input id="account-profile-nickname" type="text" autocomplete="nickname" minlength="2" maxlength="24" required /></label><label>New password <small>(leave blank to keep current password)</small><input id="account-new-password" type="password" autocomplete="new-password" minlength="8" /></label><fieldset class="strip-options"><legend>Battle preferences</legend>
 <label><input id="allow-strip" type="checkbox">Allow partial nudity game mode</label>
+<label id="strip-loss-option" hidden><input id="allow-strip-loss" type="checkbox">Show undressed loss sprites in Strip Battle</label>
 <small>Preferred card art and Strip Battle rival</small>
 <div><label><input id="prefer-male" type="checkbox" checked>Male</label><label><input id="prefer-female" type="checkbox" checked>Female</label></div>
 <small>Select both for separate artwork variants with a shared deck limit.</small></fieldset><button class="end-turn account-submit" id="account-profile-save" type="submit">SAVE PROFILE</button></form><button class="quiet-button" id="account-signout" type="button">SIGN OUT</button></section><button class="account-mode-toggle" id="account-mode-toggle" type="button">Create a new account</button></dialog>
@@ -170,10 +171,10 @@
   <script src="combat-frame-sheets.js?v=ap-raster2"></script>
   <script src="combat-effects.js?v=20261127-honey-pages-sprites"></script>
   <script src="summon-effects.js?v=2"></script>
-  <script src="strip-assets.js?v=hero1"></script><script src="action-pack.js?v=hero2"></script><script src="strip-battle.js?v=hero2"></script><script src="hero-cards.js"></script><script src="hero-effects.js?v=3"></script><script src="hero-city.js?v=3"></script><script src="game.js?v=hero3"></script>
+  <script src="strip-assets.js?v=hero1"></script><script src="action-pack.js?v=cup5"></script><script src="strip-battle.js?v=loss2"></script><script src="hero-cards.js?v=cup5"></script><script src="hero-effects.js?v=4"></script><script src="hero-city.js?v=cup5"></script><script src="game.js?v=cup9"></script>
   <script src="auth-config.js?v=20261121-auth-start"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="auth.js?v=strip1"></script>
+  <script src="auth.js?v=loss2"></script>
 
   <dialog id="booster-dialog" class="rules-dialog booster-dialog full-page-view" aria-labelledby="booster-title"><button class="close-dialog" id="close-boosters" type="button" aria-label="Close booster display">×</button><div class="booster-dialog-heading"><div><span class="eyebrow">CARD COLLECTION</span><h2 id="booster-title">Card Shop</h2><p>Browse booster displays, open packs, and collect cards.</p></div><div class="diamond-wallet"><span><img class="diamond-currency-icon" src="assets/ui-icons/diamond-currency.webp" alt=""/></span><div><small>YOUR DIAMONDS</small><strong id="diamond-total">100</strong></div></div></div><nav id="booster-deck-tabs" class="booster-deck-tabs" aria-label="Choose a booster display"></nav><p id="booster-message" class="booster-message" role="status" aria-live="polite"></p><section id="booster-display-panel"><div id="booster-display"></div></section><section id="booster-opening" class="booster-opening hidden" aria-live="polite"><div class="booster-open-pack-wrap"><div id="booster-pack-scene" class="booster-pack-scene"><span class="booster-pack-mouth" aria-hidden="true"></span><div id="booster-flight-stage" class="booster-flight-stage" aria-hidden="true"></div><img id="booster-opening-pack" class="booster-opening-pack" alt="Booster pack"/><img id="booster-pack-seal" class="booster-pack-seal" alt="" aria-hidden="true"/></div></div><p id="booster-opening-progress" class="booster-opening-progress">Opening pack…</p><div id="booster-pack-revealed" class="booster-pack-revealed" aria-live="polite"></div><button id="next-booster-pack" class="booster-next-pack" type="button" hidden>NEXT PACK</button><button id="skip-booster-animation" class="booster-skip-button" type="button">SKIP ANIMATION</button></section><section id="booster-results" class="booster-results" aria-live="polite"></section><div class="booster-footer-actions"><button id="open-collection" class="editor-deck-control" type="button">MY GAINED CARDS</button><button class="menu-return-button" data-return-menu="booster-dialog" type="button">BACK TO MAIN MENU</button></div></dialog>
   <dialog id="collection-dialog" class="rules-dialog booster-dialog collection-dialog" aria-labelledby="collection-title"><button class="close-dialog" id="close-collection" type="button" aria-label="Close collection">×</button><span class="eyebrow">YOUR COLLECTION</span><h2 id="collection-title">Gained Cards</h2><div id="collection-summary" class="collection-summary"></div><div id="booster-collection" class="booster-collection"></div><button class="menu-return-button" id="collection-back-to-boosters" type="button">BACK TO BOOSTERS</button></dialog>
@@ -200,11 +201,21 @@
     <a class="academy-promo" href="https://store.steampowered.com/app/4414820/Peppermint_Academy/" target="_blank" rel="noopener noreferrer"><img src="assets/ui-icons/peppermint-academy-logo.webp" alt=""/><span>If you like the characters, wishlist my Visual Novel with hand-made art, <strong>Peppermint Academy</strong>.</span><span class="academy-promo-cta">WISHLIST ON STEAM ↗</span></a>
   </div>
 </dialog>
-  <script src="strip-ui.js?v=ap1"></script><script src="boosters.js?v=hero2"></script>
+  <script src="strip-ui.js?v=ap1"></script><script src="boosters.js?v=cup5"></script>
   <script src="language.js?v=20261125-profile-shortcut"></script>
   <script src="navigation.js?v=hero1"></script>
 <dialog id="news-panel" aria-label="News and patch notes"><nav><strong>News &amp; Patch Notes</strong><button data-news-jump="poses">Poses</button><button data-news-jump="cards">Cards</button><button data-news-jump="effects">VFX</button><button data-news-close aria-label="Close news">✕</button></nav><div class="news-content"></div></dialog>
-<script src="news.js"></script></body>
+<script src="news.js?v=cup5"></script><script src="tournament.js?v=3"></script><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="sprite-focus" color-interpolation-filters="sRGB">
+  <feGaussianBlur stdDeviation="1.2" result="soft"/>
+  <feComposite in="SourceGraphic" in2="soft" operator="arithmetic" k2="1.85" k3="-.85"/>
+</filter>
+<filter id="sprite-edge" color-interpolation-filters="sRGB">
+  <feMorphology in="SourceAlpha" operator="erode" radius="1" result="inner"/>
+  <feComposite in="SourceGraphic" in2="inner" operator="in"/>
+</filter>
+</defs></svg>
+</body>
 </html>
 
 

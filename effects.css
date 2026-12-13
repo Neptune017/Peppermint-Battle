@@ -483,6 +483,4 @@ body[data-field-theme=grass-plain]::before{background-image:linear-gradient(180d
 
 body[data-field-theme="hc-field"]{background:#121b30 url("assets/backgrounds/field-hero-city.webp") center/cover no-repeat fixed}
 
-.versus-rival > img[data-versus-stance^="hc-"]{transform:translateX(calc(-1 * var(--stance-pan)))!important}
 body[data-field-theme="hc-field"]::before{background:linear-gradient(180deg,#07112d66,#10183c55 48%,#080e23bc),url("assets/backgrounds/field-hero-city.webp") center/cover;filter:none}
-.versus-portrait > img[data-versus-stance^="hc-"]{max-width:98%;height:98%;object-fit:contain;object-position:center bottom;transform:none!important}

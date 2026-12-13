@@ -8,16 +8,16 @@ const HeroCity = (() => {
     if(!['hc-zodiac-jet','hc-zodiac-alex'].includes(c.id))return 0;
     return [...o.hand,...o.lanes,...enemy(o).lanes].filter(x=>c.id==='hc-zodiac-jet'?x?.element==='Ignis':x?.role==='Brawler').length;
   }
-  function summon(c,o,e,i){
+  function summon(c,o,e,i,wrestle=true){
     if(['hc-shark','hc-zodiac-jet','hc-zodiac-alex'].includes(c.id)) showCombatCue(c,o,i);
     const search={'hc-academy-alex':'Jet','hc-alex':'Arrest','hc-manuel':'Brody'}[c.id];
     if(search)drawMatching(o,x=>x.name===search,search);
     const partner={'hc-bull':'Alex','hc-monkey':'Jet'}[c.id];
     if(partner && [...o.lanes,...e.lanes].some(x=>x?.name===partner))drawMatching(o,x=>x.id==='avatar-gem','Avatar Gem');
-    if(c.id==='hc-raccoon' && e.hand.length)o.hand.push(...e.hand.splice(Math.floor(Math.random()*e.hand.length),1));
+    if(c.id==='hc-raccoon' && e.hand.length){const [taken]=e.hand.splice(Math.floor(Math.random()*e.hand.length),1);o.hand.push(taken);queueDrawAnimation(o,taken);render();announceEffect('Thief Raccoon stole a card.');}
     const reaction=e.hand.find(x=>x.id==='hc-wrestling');
     if(reaction && e.lanes[i] && o.lanes[i]===c && !isEffectProtected(c) && match.active===combatSide(o)
-       && (e.isAI || window.confirm('Play Wrestling to force '+c.name+' to attack '+e.lanes[i].name+'?'))){
+       && wrestle){
       showCombatCue(reaction,e,-1,[combatLane(o,i)]);
       consumeSewerAction(e,reaction);
       battle(c,i,o,{type:'lane',index:i},true);
@@ -85,10 +85,7 @@ const HeroCity = (() => {
       case 'hc-oil':
         for(const b of o.bodyDeck||[]){
           if(!o.hand.some(c=>a.id==='hc-weight'?hero(c)&&c.name===b.name:(Strip.outfit(c)||Strip.isBody(c))&&c.name!==b.name))continue;
-          own.forEach((c,i)=>{if(!c)add(b.name,()=>{
-            o.bodyDeck.splice(o.bodyDeck.indexOf(b),1);own[i]=b;b.ready=false;b.enteredCity=match.turnSerial;
-            if(a.id==='hc-oil')addPermanentAttack(b,1,a.name);
-          },battleZoneLabel(i));});
+          if(own.some(c=>!c)) options.push({label:b.name,detail:'Body',card:b,value:options.length,body:b});
         }
         break;
       case 'hc-wardrobe':
@@ -113,11 +110,11 @@ const HeroCity = (() => {
         }
         break;
       case 'wb-domination':
-        own.forEach((c,i)=>{
-          if(!c||foes[i])return;
-          for(const t of e.hand)if(isBattleCard(t)&&t.attack<power(c)&&Strip.laneOK(e,t,i)&&canSummonCard(e,t))
-            add(t.name,()=>{e.hand.splice(e.hand.indexOf(t),1);Strip.attach(e,t,i);t.ready=false;addPermanentAttack(t,-1,a.name);triggerOnSummon(t,e,i);},battleZoneLabel(i));
-        });
+        for(const t of e.hand){
+          if(!isBattleCard(t)||!canSummonCard(e,t))continue;
+          const valid=i=>own[i]&&!foes[i]&&t.attack<power(own[i])&&Strip.laneOK(e,t,i);
+          if(own.some((_,i)=>valid(i)))options.push({label:t.name,card:t,detail:'Rival hand',valid,value:options.length});
+        }
         break;
       case 'wb-jealousy':
         own.forEach((c,i)=>{
@@ -128,7 +125,26 @@ const HeroCity = (() => {
         break;
     }
     if(simulate||!options.length)return !!options.length;
-    const apply=i=>{if(consumeSewerAction(o,a)){options[i].run();render();}};
+    const apply=i=>{
+      const {card:t,valid,body:b}=options[i];
+      if(valid)return chooseSummonSpot(o,t,lane=>{
+        if(!e.hand.includes(t)||!consumeSewerAction(o,a))return;
+        e.hand.splice(e.hand.indexOf(t),1);
+        Strip.attach(e,t,lane);
+        t.ready=false;
+        addPermanentAttack(t,-1,a.name);
+        render();
+        triggerOnSummon(t,e,lane);
+      },valid,e);
+      if(b)return chooseSummonSpot(o,b,lane=>{
+        if(!o.bodyDeck.includes(b)||!consumeSewerAction(o,a))return;
+        o.bodyDeck.splice(o.bodyDeck.indexOf(b),1);
+        own[lane]=b;b.ready=false;b.enteredCity=match.turnSerial;
+        if(a.id==='hc-oil')addPermanentAttack(b,1,a.name);
+        render();
+      });
+      if(consumeSewerAction(o,a)){options[i].run();render();}
+    };
     if(options.length===1)apply(0);else chooseEffect(o,a.name,a.ability,options,apply);
     return true;
   }

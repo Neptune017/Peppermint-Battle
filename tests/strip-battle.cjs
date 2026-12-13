@@ -23,7 +23,7 @@ assert.equal(Strip.label('Fighters',true),'Outfits');
 window.peppermintCurrentUser={id:'test',cardGender:'female'};
 assert.equal(pack().length,0);
 window.peppermintCurrentUser.stripAllowed=true;
-assert.equal(pack().length,7);
+assert.equal(pack().length,2);
 assert.equal(Strip.variant(Strip.actions[0]).gender,'female');
 for(const id of ['academy','wild-west','island-paradise','living-toy','winter-ball','valhalla','toxic-sewer','fun']){
  const p=newPlayer(true,id,null,true,false,true);
@@ -35,7 +35,7 @@ for(const id of ['academy','wild-west','island-paradise','living-toy','winter-ba
  assert.ok(![...normal.hand,...normal.deck,...normal.life.middle,normal.life.main].some(Strip.exclusive));
 }
 window.peppermintCurrentUser.cardGender='both';
-assert.equal(pack().length,12);
+assert.equal(pack().length,2);
 const [a,b]=Strip.actions.map(c=>c.id);
 const save=testCollection.normalizeSave({version:3,cards:{[a]:3,[b]:3},deckSlots:[{name:'Test',id:'test',cards:[a,b,a,b]}]});
 assert.deepEqual(save.deckSlots.find(s=>s.id==='test').cards,[a,b,a]);
@@ -83,7 +83,11 @@ destroyUnit(p,0,true);
 p.destroyed=[outfit,body,creature];
 p.lanes[1]=second;
 resolveTriggerOnSummon(second,p,1);
-resolveDharmaRevives(p);assert.equal(p.lanes[0],body);
+resolveDharmaRevives(p);
+assert.equal(p.lanes[0],null);
+assert.ok(pendingSpot);
+finishSummonSpot(1);assert.ok(pendingSpot);
+finishSummonSpot(2);assert.equal(p.lanes[2],body);
 const ai=match.opponent;
 match.energy=20;
 ai.hand=[cloneCard(Strip.actions.find(c=>c.pair==='TextileFreeSauna'))];
@@ -227,6 +231,10 @@ vm.runInContext(`
  console.log('Action Pack tests passed');
  window.peppermintCurrentUser={id:'test',cardGender:'both',stripAllowed:true};
  window.peppermintCombatEffects=null;
+ assert.ok(testCollection.visiblePack('action-pack').every(c=>c.rarity==='Rare'));
+ assert.ok(testCollection.collectionCards().filter(c=>c.cost===4 && (c.type||'Fighter')==='Fighter').every(c=>c.rarity==='Super Rare'));
+ assert.equal(heroDeck.filter(c=>c.id==='avatar-gem').length,1);
+ assert.equal(heroDeck.find(c=>c.id==='hc-brody').role,'Brawler');
  assert.equal(heroLibrary.length,27);
  assert.equal(testCollection.visiblePack('hero-city').length,27);
  for(let i=0;i<100;i++){
@@ -250,6 +258,13 @@ vm.runInContext(`
    assert.equal(file,'assets/strip/loss/'+(['manuel','alex'].includes(n)?'hc-':'')+n+'.webp');
    assert.ok(resultCharacterPath(get('hc-'+n),'victory').startsWith('assets/result-characters/'));
  }
+ window.peppermintCurrentUser.stripLoss=false;
+ assert.equal(Strip.enabled(),true);
+ assert.ok(resultCharacterPath(get('hc-alex'),'loss').startsWith('assets/result-characters/'));
+ window.peppermintCurrentUser.stripLoss=true;
+ window.peppermintCurrentUser.stripAllowed=false;
+ assert.equal(Strip.showLoss(),false);
+ window.peppermintCurrentUser.stripAllowed=true;
  match.strip=false;match.energy=20;match.turnSerial=2;
  other.lanes[0].ready=true;city.hand=[get('hc-pin')];
  assert.ok(HeroCity.play(city,city.hand[0]));
@@ -277,6 +292,13 @@ vm.runInContext(`
  city.destroyed.push(get('hc-alex'));city.hand=[get('ts-patchingoutfit')];
  assert.ok(HeroCity.play(city,city.hand[0]));
  assert.equal(city.hand[0].id,'hc-alex');
+ city.hand=[];other.hand=[get('hc-champion')];city.lanes=[get('hc-raccoon'),null,null];
+ HeroCity.summon(city.lanes[0],city,other,0);
+ assert.equal(city.hand[0].id,'hc-champion');assert.equal(other.hand.length,0);
+ city.celebrating=true;match.formationMode=false;match.simulating=true;match.feed=[];
+ other.lanes=[null,null,null];other.life.middle[0]=get('hc-jet');
+ battle(city.lanes[0],0,city,{type:'life',index:0},true);
+ assert.equal(city.lanes[0].attackBonus,1);
  console.log('Hero City tests passed');
 }
 `,env);

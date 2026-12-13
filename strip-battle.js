@@ -14,6 +14,7 @@ const Strip = (() => {
   })));
   const female = new Set(['Miss Ragna','Aemi','Zoya','Lynda','Medusa','Natsuki','Sabrina','Clary','Rebeccah','Wendy','Maman Elyza','Lorette']);
   const enabled = () => Boolean(window.peppermintCurrentUser?.id && window.peppermintCurrentUser.stripAllowed === true);
+  const showLoss = () => enabled() && window.peppermintCurrentUser.stripLoss !== false;
   const preference = () => window.peppermintCurrentUser?.cardGender || 'both';
   const allowed = (gender) => preference() === 'both' || preference() === gender;
   const exclusive = card => card?.stripOnly || card?.id === 'locker-room';
@@ -121,5 +122,5 @@ const Strip = (() => {
     else chooseEffect(owner,card.name,card.ability,targets.map(c=>({value:c.instance,label:c.name,detail:c.title||'Body'})),apply);
     return true;
   }
-  return {buffLabel,buffTheme,buffTarget,actions,enabled,visible,variant,exclusive,isBody,outfit,recovery,label,makeDeck,bodyLane,available,laneOK,attach,detach,transfer,childAvatar,opponentAvatar,action};
+  return {showLoss,buffLabel,buffTheme,buffTarget,actions,enabled,visible,variant,exclusive,isBody,outfit,recovery,label,makeDeck,bodyLane,available,laneOK,attach,detach,transfer,childAvatar,opponentAvatar,action};
 })();

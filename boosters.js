@@ -56,7 +56,7 @@
     document.getElementById('card-review-art').alt = displayedCardName(card) || 'Card art';
     document.getElementById('card-review-kicker').textContent = `${card.title || ''} · ${card.element || 'Neutral'}`;
     document.getElementById('card-review-name').textContent = displayedCardName(card) || 'Card';
-    document.getElementById('card-review-type').textContent = `${card.role ? `${card.role} · ` : ''}${card.type || 'Fighter'}`;
+    document.getElementById('card-review-type').textContent = (Strip.exclusive(card)||Strip.isBody(card)?'STRIP ONLY • ':'') + `${card.role ? `${card.role} · ` : ''}${card.type || 'Fighter'}`;
     document.getElementById('card-review-attack').textContent = `${card.attack ?? 0} ATK`;
     document.getElementById('card-review-mana').textContent = `${card.cost ?? 0} Mana`;
     document.getElementById('card-review-ability').textContent = card.ability || 'No special effect.';
@@ -81,11 +81,10 @@
     return source.filter((card) => card.type !== 'Transformation');
   }
   function rarityFor(card) {
-    if(card.actionKey==="AccessDenied") return "Ultra Rare";
-    if(["Decoy","SomethingYouNeed","Initiation"].includes(card.actionKey)) return "Super Rare";
+    if(card.actionKey)return 'Rare';
     const type = card.type || 'Fighter';
     if (type === 'Transformation') return 'Ultra Rare';
-    if (card.cost === 5) return 'Super Rare';
+    if (card.cost === 5 || (type==='Fighter' && card.cost===4)) return 'Super Rare';
     if (card.cost === 1 && type === 'Creature') return 'Common';
     if (card.cost === 0 && type === 'Action') return 'Common';
     if (card.cost === 1 && (type === 'Fighter' || type === 'Action')) return 'Uncommon';
@@ -145,7 +144,7 @@
   const restricted = ids => ids.some(id => exclusiveIds.has(id));
 
   function collectionCards() {
-    const source = [...new Map([...ActionPack.cards, ...mainCards('academy'), ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary, ...heroLibrary, ...toxicSewerLibrary, ...allCardCatalog().filter((card) => card.type === 'Transformation')].filter((card) => card && card.art).map((card) => [card.id, card])).values()];
+    const source = [...new Map([...Strip.actions,...ActionPack.cards, ...mainCards('academy'), ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary, ...heroLibrary, ...toxicSewerLibrary, ...allCardCatalog().filter((card) => card.type === 'Transformation')].filter((card) => card && card.art).map((card) => [card.id, card])).values()];
     const seen = new Set();
     return source.filter((card) => { const key = `${card.title}|${card.name}|${card.gender || ''}`; if (seen.has(key)) return false; seen.add(key); return true; }).map((card) => ({ ...card, rarity: rarityFor(card) || 'Starter' }));
   }
@@ -313,8 +312,8 @@
     const rarityOrder = Object.keys(DISPLAY_SIZE);
     const cards = [...visiblePack(activeDeck)].sort((a, b) => rarityOrder.indexOf(b.rarity) - rarityOrder.indexOf(a.rarity) || (a.title + ' ' + a.name).localeCompare(b.title + ' ' + b.name));
     const left = remainingCards(activeDeck);
-    const guaranteedReady = left >= 30 && (rarityRemaining(activeDeck, 'Super Rare') + rarityRemaining(activeDeck, 'Ultra Rare') > 0);
-    const buyControls = '<div class="booster-buy-row"><button class="booster-buy" id="buy-one" ' + (opening || player.diamonds < 50 || left < 10 ? 'disabled' : '') + '>OPEN 1 PACK <span>50 <img class="inline-diamond-icon" src="assets/ui-icons/diamond-currency.webp" alt="Diamonds"/></span></button><button class="booster-buy booster-buy-guaranteed" id="buy-ten" ' + (opening || player.diamonds < 150 || !guaranteedReady ? 'disabled' : '') + '>OPEN 3 PACKS <span>150 <img class="inline-diamond-icon" src="assets/ui-icons/diamond-currency.webp" alt="Diamonds"/> · GUARANTEED SUPER RARE+</span></button></div>';
+    const guaranteedReady = left >= 30 && (activeDeck==="action-pack" || rarityRemaining(activeDeck, 'Super Rare') + rarityRemaining(activeDeck, 'Ultra Rare') > 0);
+    const buyControls = '<div class="booster-buy-row"><button class="booster-buy" id="buy-one" ' + (opening || player.diamonds < 50 || left < 10 ? 'disabled' : '') + '>OPEN 1 PACK <span>50 <img class="inline-diamond-icon" src="assets/ui-icons/diamond-currency.webp" alt="Diamonds"/></span></button><button class="booster-buy booster-buy-guaranteed" id="buy-ten" ' + (opening || player.diamonds < 150 || !guaranteedReady ? 'disabled' : '') + '>OPEN 3 PACKS <span>150 <img class="inline-diamond-icon" src="assets/ui-icons/diamond-currency.webp" alt="Diamonds"/> · ' + (activeDeck==='action-pack'?'ALL RARE':'GUARANTEED SUPER RARE+') + '</span></button></div>';
     document.getElementById('booster-display').innerHTML = `<img class="booster-deck-logo" src="${deck.logo}" alt="${deck.name}"/><div class="booster-display-heading"><div class="booster-display-copy"><span class="eyebrow">CARD SHOP · BOOSTER DISPLAY</span><h3>${deck.name}</h3><p>10 cards per pack · ${left.toLocaleString()} cards remain in this display</p>${buyControls}</div><div class="booster-pack-art"><img src="${deck.pack}" alt="${deck.name} booster pack"/>${packNavigation()}</div></div><div class="display-card-grid">${cards.map((card) => { const stock = getStock(activeDeck, card); const owned = collectionCount(card) >= collectionLimit(card); const exhausted = stock <= 0 || owned; return `<article class="display-card ${exhausted ? 'display-card-empty' : ''}" ${cardPreviewAttrs(card)} title="${exhausted ? 'All available copies collected' : `${stock} copies remain in this display`}"><img src="${ActionPack.crop(card)}" alt="" loading="lazy"/><div><small class="${rarityClass(card.rarity)}">${card.rarity} · ${card.title}</small><strong>${displayedCardName(card)}</strong><span>${stock} left${owned ? ' · collected' : ''}</span></div>${cardReviewButton(card)}</article>`; }).join('')}</div>${left < 10 ? '<p class="display-empty">This display is empty.</p>' : ''}`;
     document.getElementById('buy-one')?.addEventListener('click', () => openPack(false));
     document.getElementById('buy-ten')?.addEventListener('click', () => openPack(true));
@@ -377,7 +376,7 @@
     document.getElementById('next-booster-pack').hidden = true;
     renderDisplay();
     renderResults(revealItems, revealBundle);
-    setMessage(revealBundle ? 'All 3 packs are open. The bundle included a guaranteed Super Rare or Ultra Rare card.' : 'Cards were pulled from this display and will not be replaced.', 'success');
+    setMessage(revealBundle && activeDeck!=='action-pack' ? 'All 3 packs are open. The bundle included a guaranteed Super Rare or Ultra Rare card.' : 'Cards were pulled from this display and will not be replaced.', 'success');
     revealItems = [];
   }
 
@@ -441,7 +440,7 @@
   }
   function drawOne(deckId, guaranteed = false) {
     const stock = player.displays[deckId] || (player.displays[deckId] = {});
-    const available = visiblePack(deckId).filter((card) => getStock(deckId, card) > 0 && (!guaranteed || ['Super Rare', 'Ultra Rare'].includes(card.rarity)));
+    const available = visiblePack(deckId).filter((card) => getStock(deckId, card) > 0 && (!guaranteed || deckId==="action-pack" || ['Super Rare', 'Ultra Rare'].includes(card.rarity)));
     const total = available.reduce((sum, card) => sum + stock[card.id], 0);
     if (!total) return null;
     let pick = Math.random() * total;
@@ -466,7 +465,7 @@
     const guaranteedAvailable = rarityRemaining(activeDeck, 'Super Rare') + rarityRemaining(activeDeck, 'Ultra Rare');
     if (player.diamonds < price) return setMessage(`You need ${price} Diamonds for this purchase.`, 'error');
     if (available < pulls) return setMessage(`Only ${available} cards remain in this display.`, 'error');
-    if (bundle && !guaranteedAvailable) return setMessage('This display has no Super Rare or Ultra Rare cards remaining for its guarantee.', 'error');
+    if (bundle && activeDeck!=="action-pack" && !guaranteedAvailable) return setMessage('This display has no Super Rare or Ultra Rare cards remaining for its guarantee.', 'error');
     opening = true; renderDisplay(); setMessage('Opening the display…');
     player.diamonds -= price;
     const items = [];
@@ -654,7 +653,7 @@
       return true;
     },
     claimTutorialReward() { if (player.tutorialRewardClaimed) return { total:0, base:0, avatarGem:0, life:0, turns:0, destroyed:0, unlocked:false, won:true, tutorialBonus:true }; player.tutorialRewardClaimed=true; player.diamonds+=100; storeSave(); render(); return { total:100, base:100, avatarGem:0, life:0, turns:0, destroyed:0, unlocked:false, won:true, tutorialBonus:true }; },
-    awardBattle({ won, opponentDeckId, remainingLifeCards = 0, remainingBattleCards = null, avatarGemUses = 0, turnsElapsed = 0, battleDestroyedCards = 0 }) {
+    awardBattle({ champion=false, won, opponentDeckId, remainingLifeCards = 0, remainingBattleCards = null, avatarGemUses = 0, turnsElapsed = 0, battleDestroyedCards = 0 }) {
       const base = won ? 20 : 10;
       const gem = Math.max(0, Math.floor(Number(avatarGemUses) || 0)) * 20;
       const formation = remainingBattleCards !== null;
@@ -668,10 +667,11 @@
         player.defeatedDecks[opponentDeckId] = true;
         player.unlockedBoosters[opponentDeckId] = true;
       }
-      const total = base + gem + life + field + turns + destroyed;
+      const championBonus=champion && won ? 500 : 0;
+      const total = championBonus + base + gem + life + field + turns + destroyed;
       player.diamonds += total;
       storeSave(); render();
-      return { total, base, avatarGem: gem, life, field, turns, destroyed, unlocked };
+      return { total, championBonus, base, avatarGem: gem, life, field, turns, destroyed, unlocked };
     },
   };
   function renderDeckEditor() {

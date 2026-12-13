@@ -1,4 +1,4 @@
-const cityEffectFile=(card,kind)=>'assets/effects/hero-city/'+card.id+'-'+kind+'.webp';
+const cityEffectFile=(card,kind)=>'assets/effects/hero-city/'+card.id+'-'+kind+'.webp?v=real1';
 if(window.peppermintCombatFrameSheetManifest){
   const recipes={...window.peppermintCombatRecipes};
   for(const c of cityCards){

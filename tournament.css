@@ -1,0 +1,81 @@
+
+.strip-tag{color:#ffe18a;letter-spacing:.08em}
+#deck-select-dialog>:not(#battle-setup):not(#deck-select-home){display:none!important}
+#deck-select-dialog[open]{width:min(780px,94vw);height:auto;display:block;padding:36px}
+#battle-setup,.cup-board,.cup-action{text-align:center;color:#fff4db}
+#battle-setup>div{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+#battle-setup button,.cup-board button,.cup-action>button,.vs-choice{background:linear-gradient(145deg,#293660,#101328);border:1px solid #d6ad61;color:#ffdf92;padding:12px 20px;border-radius:10px;font-weight:bold;cursor:pointer}
+#battle-setup button{display:grid;gap:6px;min-height:96px;font-size:19px;align-content:center;white-space:normal;height:auto}
+#battle-setup small{color:#e2e8ff;font:14px/1.35 system-ui}
+#battle-setup button:hover,.cup-board button:hover,.cup-action>button:hover{background:#473976;border-color:#fff1b7}
+.vs-choice{position:relative;z-index:5;pointer-events:auto;font-size:16px;max-width:100%}
+.vs-choice option{background:#161b39}
+.cup-board,.cup-action,#effect-dialog[open]{position:fixed;inset:0;margin:auto;transform:none}
+.cup-board,.cup-action{background:radial-gradient(ellipse at top,#2b345d,#0c1024 75%);border:1px solid #ecc779;border-radius:18px;padding:24px;width:min(1050px,96vw);max-height:94dvh;overflow:auto;box-shadow:0 12px 70px #000b}
+.cup-action{width:min(370px,90vw);animation:cardflash .23s ease-out}
+.cup-action>img{display:block;width:170px;max-height:40vh;object-fit:contain;margin:12px auto;border-radius:10px}
+.cup-action>small,.cup-board h2,.cup-action h2{color:#ffdc91;letter-spacing:.04em;margin:8px}
+.cup-action::backdrop,.cup-board::backdrop{background:#030517d9}
+@keyframes cardflash{from{opacity:0;scale:.76}}
+.tree,.tree>div,.tree>div>div,.entrant,.live-row{display:flex;align-items:center}
+.tree{align-items:stretch;overflow:auto;margin:18px 0}
+.tree>div{flex:1;flex-direction:column;min-width:145px}
+.tree>div>div{flex:1;width:100%;position:relative;padding:3px 12px;box-sizing:border-box}
+.tree>div:not(:last-child)>div:after{content:'';position:absolute;right:0;width:12px;top:50%;height:50%;border:solid #d2ad66;border-width:2px 2px 0 0}
+.tree>div:not(:last-child)>div:nth-child(even):after{top:0;border-width:0 2px 2px 0}
+.tree>div+div>div:before{content:'';position:absolute;left:0;width:12px;border-top:2px solid #d2ad66}
+.entrant{background:#10182f;border:1px solid #485478;gap:8px;border-radius:9px;padding:4px;width:100%;font-size:14px;min-height:40px;overflow-wrap:anywhere;justify-content:center}
+.entrant img{width:clamp(28px,5vh,50px);aspect-ratio:1;border-radius:6px;object-fit:cover}
+.mine{color:#ffe49e;background:#43305a}
+.current .entrant{border-color:#ffda8b;box-shadow:0 0 8px #fbc25855}
+.waiting{opacity:.5}
+.cup-board article{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.cup-board article section{width:46%}
+.live-row{flex-wrap:wrap;justify-content:center}
+.live-row span{width:32%;font-size:13px}
+.live-row img{display:block;width:100%;height:18vh;object-fit:contain}
+
+.versus-portrait.drawing::after{content:'?';position:absolute;inset:23% 30%;display:grid;place-items:center;transform:rotate(8deg);background:repeating-linear-gradient(45deg,#262646,#262646 8px,#2e2f52 8px,#2e2f52 16px);color:#eac07f;font: bold 16vh Georgia;border:5px double currentColor;border-radius:20px;box-shadow:0 12px 30px #0007}
+
+.spectator-controls[open]{position:fixed;inset:auto 12px 12px auto;margin:0;padding:0;border:0;background:transparent}
+.spectator-controls::backdrop{background:transparent;backdrop-filter:none}
+.spectator-controls button{border:1px solid #e6bb65;background:#141c3e;color:#ffe1a3;border-radius:10px;padding:12px 20px;cursor:pointer}
+
+
+
+
+body.watching .app-shell .board-controls,body.watching .match-meta #turn-label,body.watching .match-meta .meta-divider{visibility:hidden}
+body.watching .spectator-controls{z-index:99999}
+body.watching .app-shell{pointer-events:none}
+
+.cup-action.duel{width:min(510px,96vw);padding:clamp(12px,3vw,24px)}
+.duel-pair{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:14px 0}
+.duel-pair em{color:#f3cb83;font:bold 20px Georgia}
+.duel-card{background:#10182f;color:white;border:1px solid #728cb8;border-radius:12px;display:grid;justify-items:center;gap:4px;padding:10px 4px;cursor:pointer;height:100%;white-space:normal}
+.duel-card:first-child{border-color:#b86a72}
+.duel-card:is(:hover,:focus-visible,[aria-expanded=true]){background:#2b3660;border-color:#ffe098}
+.duel-card img{height:clamp(60px,24vh,175px);width:100%;object-fit:contain}
+.duel-card small,.duel-card span{color:#cedaf2;font-size:11px}
+.duel-card strong{font-size:16px}
+.duel-card b{color:#ffdc91;font-size:20px}
+.duel #card-tooltip{text-align:left}
+
+body[data-field-theme="cactus-creek"]::before{background-image:linear-gradient(180deg,#351c1733,#321d1b55 56%,#1b1110bb),url("assets/backgrounds/cactus-creek-motion-v3.gif"),url("assets/backgrounds/field-cactus-creek.webp")}
+
+#summon-prompt{position:fixed;z-index:99999;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;display:flex;align-items:center;gap:14px;padding:10px 16px;background:#10172df7;border:1px solid #e8c077;border-radius:12px;box-shadow:0 6px 26px #0009;color:#fff4db;font:15px system-ui}
+#summon-prompt strong{color:#ffdc91}
+#summon-prompt button{color:#fff4db;border:1px solid #8794b7;background:#243257;border-radius:7px;padding:7px 12px;cursor:pointer}
+body .lane.summon-spot{cursor:pointer!important;pointer-events:auto!important;position:relative;outline:2px solid #6bf3d0;outline-offset:-3px;box-shadow:inset 0 0 30px #4ccfaa55;scroll-margin-top:90px}
+body .lane.summon-spot::after{content:attr(data-spot-label);position:absolute;inset:0;display:grid;place-items:center;z-index:10;background:#09253a99;color:#aeffe8;font:bold clamp(11px,1.2vw,17px) system-ui;text-align:center;border-radius:inherit}
+body .lane.summon-spot:is(:hover,:focus-visible)::after{color:#ffdf92;background:#2c3457cc;outline:2px solid #ffdf92}
+
+/* Size by face rather than by the bounding box of the costume. */
+.versus-stage .versus-portrait>img[data-versus-stance]{--stance-head-size:min(14cqh,14cqw)}
+.versus-stage .versus-portrait>img[data-versus-stance^="hc-"]{--stance-pan:0px;max-width:100%;object-position:center bottom}
+.versus-stage .versus-portrait:has(>img[data-versus-stance="hc-coyote"]){margin-inline:-2.5%}
+
+.versus-stage .versus-portrait>img[data-versus-stance="hc-jet"]{bottom:15cqh;max-height:84cqh}
+.versus-stage .versus-portrait>img:is([data-versus-stance="academy-sabrina"],[data-versus-stance="vishnu"]){filter:url(#sprite-edge)}
+img:is([src*="result-characters/hc-academy-alex-"],[src*="result-characters/hc-academy-jet-"],[src*="result-characters/ts-aemi-"],[src*="result-characters/hc-coyote-"],[src*="result-characters/hc-jet-"]){filter:url(#sprite-focus)}
+
+.versus-stage .versus-portrait:has(>img[data-versus-stance="hc-brody"]){margin-inline:-4%}

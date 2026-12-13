@@ -64,6 +64,7 @@ const ActionPack = (() => {
     return sheets;
   }
   function flash(side,i,card) {
+    if(match.simulating)return;
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const node=combatLane(side,i) || document.querySelector('.battlefield');
     if(!node) return;
@@ -88,7 +89,7 @@ const ActionPack = (() => {
     const rival=side===match.player?match.opponent:match.player;
     const card=rival.hand.find(c=>c.actionKey==='AccessDenied');
     if(!card || side.lanes[i]!==unit || isEffectProtected(unit) || match.active!==(side===match.player?'player':'opponent')) return false;
-    if(!rival.isAI && !window.confirm('Use Access Denied to return '+unit.name+' to your rival’s hand? They still spend the Mana.')) return false;
+
     rival.hand.splice(rival.hand.indexOf(card),1);
     rival.destroyed.push(card);
     returnFighterToHand(side,i);
@@ -126,16 +127,16 @@ const ActionPack = (() => {
       if(used && !simulate) targets.slice(1).forEach(c=>flash(side,side.lanes.indexOf(c),card));
       return used;
     }
-    const zones=side.lanes.flatMap((c,i)=>c?[]:[{name:battleZoneLabel(i),i}]);
     switch(key){
       case 'AccessDenied':
         if(!simulate) announceEffect('Use this when your rival summons a card.');
         return false;
       case 'Decoy':
-        return pick(zones,({i})=>finish(()=>{
+        if(simulate)return side.lanes.some(c=>!c);
+        return chooseSummonSpot(side,card,i=>finish(()=>{
           side.destroyed.splice(side.destroyed.indexOf(card),1);
           side.lanes[i]={...card,type:'Creature',role:'',ready:false};
-          if(!simulate) react(side,side.lanes[i],i);
+          if(!simulate && (match.simulating || !window.checkReaction?.(side.lanes[i],side,i,true))) react(side,side.lanes[i],i);
         },null,side,i));
       case 'Instruction':
         return pick(own.filter(c=>own.some(d=>(d.element===c.element||c.role&&d.role===c.role)&&effectiveAttack(c,side)<effectiveAttack(d,side))),c=>finish(()=>buff(c,2),c));

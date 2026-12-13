@@ -24,3 +24,5 @@
 @keyframes news-y{from{background-position-y:0}to{background-position-y:133.333%}}
 @media(prefers-reduced-motion:reduce){#news-panel .running:not(.replay){animation:none}}
 @media(max-width:650px){#news-panel nav{gap:4px}#news-panel nav strong{font-size:11px}#news-panel button{font-size:12px;padding:8px 6px}#news-panel .news-row{grid-template-columns:1fr 1fr}#news-panel .news-row img{height:40vw}}
+
+#strip-loss-option[hidden]{display:none!important}
