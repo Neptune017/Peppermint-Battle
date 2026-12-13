@@ -1,0 +1,154 @@
+// Run with node tests/strip-battle.cjs. Exercise browser scripts with a minimal DOM.
+process.chdir(require('node:path').resolve(__dirname, '..'));
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const element=()=>new Proxy({style:{setProperty(){}},dataset:{},children:[],value:'',classList:{add(){},remove(){},toggle(){},contains(){return false}},querySelectorAll:()=>[],querySelector:()=>null,getBoundingClientRect:()=>({width:100,height:100}),getAttribute:()=>null},{get(t,k){return k in t?t[k]:()=>{}}});
+const ids={};
+const env={assert,NodeFilter:{},MutationObserver:class{observe(){}},console,document:Object.assign(element(),{createTreeWalker:()=>({nextNode(){}}),body:element(),documentElement:element(),createElement:element,getElementById:id=>ids[id]??=element()}),performance,crypto,location:{search:'',href:'http://localhost'},navigator:{userAgent:''},URL,URLSearchParams,localStorage:{getItem(){return null},setItem(){}},addEventListener(){},dispatchEvent(){},requestAnimationFrame(){},cancelAnimationFrame(){},Image:class{},Audio:class{},CustomEvent:class{},setTimeout(){},setInterval(){},clearTimeout(){},clearInterval(){},matchMedia:()=>({matches:false,addEventListener(){}})};
+env.window=env;
+vm.createContext(env);
+for (const name of ['strip-assets','strip-battle','game','strip-ui','boosters']) {
+ let src=fs.readFileSync(name+'.js','utf8');
+ if(name==='boosters')src=src.replace('  function collectionCards()', '  window.testCollection={collectionCards,visiblePack,normalizeSave,load(save){profileId="test";player=save;}}; function collectionCards()');
+ vm.runInContext(src,env,{filename:name+'.js'});
+}
+vm.runInContext(`
+const catalog=allCardCatalog();
+const get=id=>cloneCard(catalog.find(c=>c.id===id));
+const pack=()=>testCollection.visiblePack('island-paradise').filter(Strip.exclusive);
+assert.equal(pack().length,0);
+beginMatch({strip:true,stripAccount:'test'},null);
+assert.equal(match.player,null);
+assert.equal(Strip.label('Fighter or Creature from your destroyed zone',true),'Body or Creature from your destroyed zone');
+assert.equal(Strip.label('Fighters',true),'Outfits');
+window.peppermintCurrentUser={id:'test',cardGender:'female'};
+assert.equal(pack().length,0);
+window.peppermintCurrentUser.stripAllowed=true;
+assert.equal(pack().length,6);
+assert.equal(Strip.variant(Strip.actions[0]).gender,'female');
+for(const id of ['academy','wild-west','island-paradise','living-toy','winter-ball','valhalla','toxic-sewer','fun']){
+ const p=newPlayer(true,id,null,true,false,true);
+ const cards=[...p.hand,...p.deck,...p.life.middle,p.life.main];
+ assert.equal(p.bodyDeck.length,new Set(cards.filter(Strip.outfit).map(c=>c.name)).size);
+ assert.ok(['Aemi','Zoya','Lynda','Medusa','Natsuki','Sabrina','Clary','Rebeccah','Wendy','Maman Elyza','Lorette'].includes(p.avatar.name));
+ assert.ok(!cards.some(c=>c.gender==='male'));
+ const normal=newPlayer(true,id,null,true);
+ assert.ok(![...normal.hand,...normal.deck,...normal.life.middle,normal.life.main].some(Strip.exclusive));
+}
+window.peppermintCurrentUser.cardGender='both';
+assert.equal(pack().length,11);
+const [a,b]=Strip.actions.map(c=>c.id);
+const save=testCollection.normalizeSave({version:3,cards:{[a]:3,[b]:3},deckSlots:[{name:'Test',id:'test',cards:[a,b,a,b]}]});
+assert.deepEqual(save.deckSlots.find(s=>s.id==='test').cards,[a,b,a]);
+save.deckSlots[0].cards=Array(20).fill('dharma');
+testCollection.load(save);
+const slotId=save.deckSlots[0].id;
+assert.ok(window.peppermintCollection.battleDeck(slotId,false));
+save.deckSlots[0].cards[0]=a;
+assert.equal(window.peppermintCollection.battleDeck(slotId,false),null);
+assert.ok(window.peppermintCollection.battleDeck(slotId,true));
+window.peppermintCurrentUser.stripAllowed=false;
+assert.equal(window.peppermintCollection.battleDeck(slotId,true),null);
+window.peppermintCurrentUser.stripAllowed=true;
+match.strip=true;
+const p=match.player=newPlayer(false,'academy',null,false,false,true);
+match.opponent=newPlayer(true,'wild-west',null,true,false,true);
+const body=p.bodyDeck.find(c=>c.name==='Dharma');
+assert.equal(body.attack,1);assert.equal(body.cost,0);assert.equal(body.title,'');
+assert.equal(body.role,get('dharma').role);
+render=animateCardShatter=logBattleEvent=announceEffect=playSpecialFx=()=>{};
+animateSummon=()=>({then(){}});
+match.energy=20;
+const outfit=get('dharma'),second=get('dharma');
+p.hand=[outfit,second];playCard(outfit.instance,1);
+assert.equal(p.lanes[1],outfit);
+assert.equal(Strip.available(p,second),false);
+destroyUnit(p,1,true);
+assert.equal(p.lanes[1],body);
+assert.equal(playCost(p,second),4);
+assert.ok(cardMarkup(second).includes('card-cost">4'));
+playCard(second.instance,0);assert.equal(p.lanes[0],null);
+playCard(second.instance,1);assert.equal(match.energy,11);
+destroyUnit(p,1,true);assert.equal(p.lanes[1],body);
+destroyUnit(p,1,true);assert.equal(p.lanes[1],null);
+assert.ok(p.destroyed.includes(body));assert.ok(!canSummonCard(p,second));
+const creature=cloneCard(catalog.find(c=>c.type==='Creature'));
+p.destroyed.push(creature);
+assert.deepEqual(p.destroyed.filter(c=>Strip.recovery(p,c)),[body,creature]);
+assert.ok(Strip.recovery({bodyDeck:null},outfit));
+const cooking=get('cooking');p.hand=[cooking];
+chooseEffect=(owner,title,copy,choices,cb)=>{assert.deepEqual(choices.map(c=>c.value),[body.instance,creature.instance]);cb(body.instance)};
+resolveUseCooking(p,cooking.instance);assert.ok(p.hand.includes(body));
+playCard(body.instance,0);assert.equal(p.lanes[0],body);
+destroyUnit(p,0,true);
+p.destroyed=[outfit,body,creature];
+p.lanes[1]=second;
+resolveTriggerOnSummon(second,p,1);
+resolveDharmaRevives(p);assert.equal(p.lanes[0],body);
+const ai=match.opponent;
+match.energy=20;
+ai.hand=[cloneCard(Strip.actions.find(c=>c.pair==='TextileFreeSauna'))];
+p.lanes=[body,null,null];
+const enemy=cloneCard(catalog.find(c=>Strip.outfit(c)&&ai.bodyDeck.some(b=>b.name===c.name)));
+ai.lanes=[enemy,null,null];
+assert.ok(Strip.action(ai,ai.hand[0]));
+assert.ok(Strip.isBody(ai.lanes[0]));
+assert.equal(match.energy,15);
+assert.ok(resultCharacterPath(get('ww-wade'),'loss').includes('strip/loss/wade'));
+match.strip=false;
+assert.ok(!resultCharacterPath(get('ww-wade'),'loss').includes('strip/loss'));
+assert.equal(Strip.actions.filter(Strip.visible).length,10);
+window.peppermintCurrentUser.cardGender='male';
+assert.equal(Strip.actions.filter(Strip.visible).length,5);
+assert.equal(Strip.variant(Strip.actions[1]).gender,'male');
+match.strip=true;
+const kids=['Kage','Lynda','Den','Fritz'].map(name=>catalog.find(c=>c.name===name && Strip.outfit(c)));
+for(const kid of kids){
+  assert.ok(Strip.childAvatar(kid));
+  assert.ok(!resultCharacterPath(kid,'loss').includes('strip/loss'));
+}
+for(const gender of ['male','female','both']){
+  window.peppermintCurrentUser.cardGender=gender;
+  assert.ok(!Strip.childAvatar(Strip.opponentAvatar(kids.map(card=>({card}))).card));
+}
+const rick=get('ww-rick'),gem=get('avatar-gem'),guardian=get('zodiac-guardian-rick');
+const [rickBody]=Strip.makeDeck([rick],catalog);
+assert.ok(resultCharacterPath(rick,'loss').endsWith('/rick.webp'));
+p.lanes=[rickBody,null,null];
+p.hand=[gem];p.destroyed=[];p.transformationDeck=[guardian];
+chooseEffect=(owner,title,copy,choices,cb)=>cb(choices[0].value);
+resolveUseAvatarGem(p,gem.instance);
+assert.equal(p.lanes[0],guardian);
+assert.equal(guardian.underBody,rickBody);
+assert.deepEqual(p.destroyed,[gem]);
+destroyUnit(p,0,true);
+assert.equal(p.lanes[0],rickBody);
+assert.deepEqual(p.destroyed,[gem,guardian]);
+window.peppermintCombatEffects=true;
+match.energy=25;
+for(const target of [rickBody,second]){
+  p.lanes=[target,null,null];
+  const pain=get('ip-no-pain-no-gain');
+  p.hand=[pain,get('cooking')];
+  const before=target.attackBonus||0;
+  resolveActivateAction(p,pain.instance);
+  assert.equal(target.attackBonus,before+1);
+  const massage=cloneCard(Strip.actions.find(c=>c.pair==='Massage'));
+  p.hand=[massage];
+  Strip.action(p,massage);
+  assert.equal(target.attackBonus,before+2);
+}
+assert.ok(Strip.buffTheme(rickBody,'Wild West'));
+p.lanes=[rickBody,second,null];
+const wedding=get('wb-wedding-proposal');
+p.hand=[wedding];
+resolveActivateAction(p,wedding.instance);
+assert.equal(rickBody.attackBonus,3);
+assert.equal(second.attackBonus,3);
+for(const card of catalog.filter(Strip.outfit)){
+  assert.ok(stripAssets.body[card.name],card.name);
+  if(!Strip.childAvatar(card)) assert.ok(stripAssets.loss[card.name],card.name);
+}
+console.log('Strip Battle tests passed');
+`,env);
+
+// Strip Battle avatar and transformation regressions are exercised below.

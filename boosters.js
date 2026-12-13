@@ -126,17 +126,28 @@
       tutorialRewardClaimed: false,
     };
   }
+  const visiblePack = id => cardsByDeck[id].filter(Strip.visible);
+  const variantsOf = card => card.pair ? Strip.actions.filter(c => c.name === card.name) : [card];
+  const sharedCount = (deck,card) => {
+    const ids = variantsOf(card).map(c=>c.id);
+    return deck.filter(id=>ids.includes(id)).length;
+  };
+  const playableCopies = card => variantsOf(card).filter(c => Strip.variant(c).id === card.id);
+  const owns = card => playableCopies(card).reduce((sum,c)=>sum+collectionCount(c),0);
+  const exclusiveIds = new Set(allCardCatalog().filter(Strip.exclusive).map(card=>card.id));
+  const restricted = ids => ids.some(id => exclusiveIds.has(id));
+
   function collectionCards() {
     const source = [...new Map([...mainCards('academy'), ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary, ...toxicSewerLibrary, ...allCardCatalog().filter((card) => card.type === 'Transformation')].filter((card) => card && card.art).map((card) => [card.id, card])).values()];
     const seen = new Set();
-    return source.filter((card) => { const key = `${card.title}|${card.name}`; if (seen.has(key)) return false; seen.add(key); return true; }).map((card) => ({ ...card, rarity: rarityFor(card) || 'Starter' }));
+    return source.filter((card) => { const key = `${card.title}|${card.name}|${card.gender || ''}`; if (seen.has(key)) return false; seen.add(key); return true; }).map((card) => ({ ...card, rarity: rarityFor(card) || 'Starter' }));
   }
   function canonicalId(cardId) {
     const source = allCardCatalog().find((card) => card.id === cardId);
     if (!source) return cardId;
-    return collectionCards().find((card) => card.title === source.title && card.name === source.name)?.id || cardId;
+    return collectionCards().find((card) => card.gender === source.gender && card.title === source.title && card.name === source.name)?.id || cardId;
   }
-  function aliasesFor(card) { return allCardCatalog().filter((item) => item.title === card.title && item.name === card.name).map((item) => item.id); }
+  function aliasesFor(card) { return allCardCatalog().filter((item) => item.gender === card.gender && item.title === card.title && item.name === card.name).map((item) => item.id); }
   function deckSignature(deck) {
     return JSON.stringify([deck.name.trim().normalize('NFC').toLowerCase(), [...deck.cards].sort(), [...deck.ascendance].sort()]);
   }
@@ -159,6 +170,11 @@
         if (!card || card.type === 'Transformation') return false;
         const count = counts.get(id) || 0;
         if (count >= Math.min(collectionLimit(card), cards[id] || 0)) return false;
+        if (card.pair) {
+          const used = counts.get(card.pair) || 0;
+          if (used >= collectionLimit(card)) return false;
+          counts.set(card.pair,used+1);
+        }
         counts.set(id, count + 1);
         return true;
       }).slice(0, 40);
@@ -261,8 +277,8 @@
     stock[card.id] = Math.max(0, Math.min(DISPLAY_SIZE[card.rarity], Math.floor(stock[card.id])));
     return stock[card.id];
   }
-  function remainingCards(deckId = activeDeck) { return cardsByDeck[deckId].reduce((sum, card) => sum + getStock(deckId, card), 0); }
-  function rarityRemaining(deckId, rarity) { return cardsByDeck[deckId].filter((card) => card.rarity === rarity).reduce((sum, card) => sum + getStock(deckId, card), 0); }
+  function remainingCards(deckId = activeDeck) { return visiblePack(deckId).reduce((sum, card) => sum + getStock(deckId, card), 0); }
+  function rarityRemaining(deckId, rarity) { return visiblePack(deckId).filter((card) => card.rarity === rarity).reduce((sum, card) => sum + getStock(deckId, card), 0); }
   function collectionLimit(card) { return card.maxCopies ?? (['Creature', 'Action'].includes(card.type) ? 3 : 1); }
   function collectionCount(card) { return aliasesFor(card).reduce((sum, id) => sum + Math.max(0, Math.floor(Number(player.cards[id]) || 0)), 0); }
   function setMessage(text, kind = '') { const el = document.getElementById('booster-message'); el.textContent = text || ''; el.dataset.kind = kind; }
@@ -288,7 +304,7 @@
       return;
     }
     const rarityOrder = Object.keys(DISPLAY_SIZE);
-    const cards = [...cardsByDeck[activeDeck]].sort((a, b) => rarityOrder.indexOf(b.rarity) - rarityOrder.indexOf(a.rarity) || (a.title + ' ' + a.name).localeCompare(b.title + ' ' + b.name));
+    const cards = [...visiblePack(activeDeck)].sort((a, b) => rarityOrder.indexOf(b.rarity) - rarityOrder.indexOf(a.rarity) || (a.title + ' ' + a.name).localeCompare(b.title + ' ' + b.name));
     const left = remainingCards(activeDeck);
     const guaranteedReady = left >= 30 && (rarityRemaining(activeDeck, 'Super Rare') + rarityRemaining(activeDeck, 'Ultra Rare') > 0);
     const buyControls = '<div class="booster-buy-row"><button class="booster-buy" id="buy-one" ' + (opening || player.diamonds < 50 || left < 10 ? 'disabled' : '') + '>OPEN 1 PACK <span>50 <img class="inline-diamond-icon" src="assets/ui-icons/diamond-currency.webp" alt="Diamonds"/></span></button><button class="booster-buy booster-buy-guaranteed" id="buy-ten" ' + (opening || player.diamonds < 150 || !guaranteedReady ? 'disabled' : '') + '>OPEN 3 PACKS <span>150 <img class="inline-diamond-icon" src="assets/ui-icons/diamond-currency.webp" alt="Diamonds"/> · GUARANTEED SUPER RARE+</span></button></div>';
@@ -297,12 +313,12 @@
     document.getElementById('buy-ten')?.addEventListener('click', () => openPack(true));
   }
   function renderCollection() {
-    const allCards = collectionCards()
+    const allCards = collectionCards().filter(Strip.visible)
       .sort((a, b) => Object.keys(DISPLAY_SIZE).indexOf(a.rarity) - Object.keys(DISPLAY_SIZE).indexOf(b.rarity) || `${a.title} ${a.name}`.localeCompare(`${b.title} ${b.name}`));
-    const owned = allCards.reduce((sum, card) => sum + collectionCount(card), 0);
+    const owned = allCards.reduce((sum, card) => sum + owns(card), 0);
     document.getElementById('collection-summary').textContent = `${owned} cards collected · ${allCards.length} unique cards`;
     document.getElementById('booster-collection').innerHTML = allCards.map((card) => {
-      const count = collectionCount(card), max = collectionLimit(card), missing = count === 0;
+      const count = owns(card), max = collectionLimit(card) * playableCopies(card).length, missing = count === 0;
       return `<article class="collection-card ${missing ? 'not-owned' : ''}" ${cardPreviewAttrs(card)}><img src="${card.art.split('?')[0]}" alt="" loading="lazy"/><div class="collection-card-info"><small class="${rarityClass(card.rarity)}">${card.rarity} · ${card.title}</small><strong>${displayedCardName(card)}</strong><span>${count} / ${max}</span></div>${cardReviewButton(card)}</article>`;
     }).join('');
   }
@@ -418,7 +434,7 @@
   }
   function drawOne(deckId, guaranteed = false) {
     const stock = player.displays[deckId] || (player.displays[deckId] = {});
-    const available = cardsByDeck[deckId].filter((card) => getStock(deckId, card) > 0 && (!guaranteed || ['Super Rare', 'Ultra Rare'].includes(card.rarity)));
+    const available = visiblePack(deckId).filter((card) => getStock(deckId, card) > 0 && (!guaranteed || ['Super Rare', 'Ultra Rare'].includes(card.rarity)));
     const total = available.reduce((sum, card) => sum + stock[card.id], 0);
     if (!total) return null;
     let pick = Math.random() * total;
@@ -524,13 +540,13 @@
     },
     listOwnedCards() {
       const selected = editorDraft?.cards || [];
-      return collectionCards().filter((card) => card.type !== 'Transformation').map((card) => ({
+      return collectionCards().filter(Strip.visible).filter((card) => card.type !== 'Transformation').map((card) => ({
         ...card,
         type: card.title === 'Pocket World' ? 'Field' : card.type,
         role: card.title === 'Pocket World' ? 'Field' : card.role,
-        owned: collectionCount(card),
-        deckLimit: Math.min(collectionCount(card), collectionLimit(card)),
-        inDeck: selected.filter((id) => id === card.id).length,
+        owned: owns(card),
+        deckLimit: Math.min(owns(card) + sharedCount(selected,card) - selected.filter(id=>playableCopies(card).some(c=>c.id===id)).length, collectionLimit(card)),
+        inDeck: sharedCount(selected,card),
       }));
     },
     listOwnedAscendance() { return allCardCatalog().filter((card) => card.type === 'Transformation').map((card) => ({ ...card, owned: collectionCount(card) })).sort((a, b) => a.name.localeCompare(b.name)); },
@@ -547,10 +563,11 @@
       if (!accountCollectionReady()) return [];
       return player.deckSlots.map((slot) => ({ id: slot.id, name: slot.name, count: slot.cards.length, active: slot.id === player.activeDeckId }));
     },
-    battleDeckSlots() { return this.deckSlots(); },
-    battleDeck(id) {
+    battleDeckSlots(strip=false) { return this.deckSlots().map(slot=>({...slot,legal:!!this.battleDeck(slot.id,strip)})); },
+    battleDeck(id,strip=false) {
       if (!accountCollectionReady()) return null;
       const slot = player.deckSlots.find((entry) => entry.id === id && entry.cards.length >= 20 && entry.cards.length <= 40);
+      if (strip && !Strip.enabled() || slot && !strip && restricted(slot.cards)) return null;
       return slot ? { name: slot.name, cards: [...slot.cards], ascendance: [...slot.ascendance] } : null;
     },
     selectDeck(id) {
@@ -580,6 +597,7 @@
     saveDeck() {
       if (!editorDraft?.dirty || !editorDraft.cards.length || !accountCollectionReady()) return false;
       const { id, name, cards, ascendance } = editorDraft;
+      if (!Strip.enabled() && restricted(cards)) { setEditorStatus('Remove Strip Battle cards before saving this deck.'); return false; }
       const index = player.deckSlots.findIndex((slot) => slot.id === id);
       if (index < 0 && player.deckSlots.length >= 20) return false;
       const saved = { id: id || crypto.randomUUID(), name, cards: [...cards], ascendance: [...ascendance] };
@@ -615,8 +633,11 @@
       const deck = editorDraft.cards;
       if (delta > 0) {
         const card = collectionCards().find((entry) => entry.id === id);
-        if (!card || card.type === 'Transformation' || deck.length >= 40 || deck.filter((entry) => entry === id).length >= Math.min(collectionCount(card), collectionLimit(card))) return false;
-        deck.push(id);
+        if (!card || !Strip.visible(card) || card.type === 'Transformation' || deck.length >= 40 || sharedCount(deck,card) >= collectionLimit(card)) return false;
+        const copy = playableCopies(card).find(c=>deck.filter(entry=>entry===c.id).length < collectionCount(c));
+        if (!copy) return false;
+        deck.push(copy.id);
+
       } else {
         const index = deck.lastIndexOf(id);
         if (index < 0) return false;
@@ -666,7 +687,7 @@
       : sort === 'rarity' ? (rank[a.rarity] ?? 9) - (rank[b.rarity] ?? 9) || a.name.localeCompare(b.name)
       : `${a.title} ${a.name}`.localeCompare(`${b.title} ${b.name}`));
     const filters = { type: document.getElementById('deck-editor-type').value, element: document.getElementById('deck-editor-element').value, role: document.getElementById('deck-editor-class').value, pack: document.getElementById('deck-editor-pack').value };
-    const cardPacks = (card) => DECKS.filter((entry) => cardsByDeck[entry.id].some((item) => item.id === card.id)).map((entry) => entry.id);
+    const cardPacks = (card) => DECKS.filter((entry) => visiblePack(entry.id).some((item) => item.id === card.id)).map((entry) => entry.id);
     const hideUnowned = document.getElementById('deck-editor-hide-unowned').checked;
     const shown = cards.filter((card) => (!hideUnowned || card.owned > 0) && (`${card.title} ${card.name || card.title}`.toLowerCase().includes(query) || (window.peppermintLanguage?.translate(`${card.title} ${card.name || card.title}`) || '').toLowerCase().includes(query)) && (!filters.type || displayedCardType(card) === filters.type) && (!filters.element || card.element === filters.element) && (!filters.role || (card.role || '') === filters.role) && (!filters.pack || (filters.pack === 'academy' ? cardPacks(card).length === 0 : cardPacks(card).includes(filters.pack))));
     const deck = editorDraft?.cards || [];
@@ -685,8 +706,10 @@
     else if (editorDraft?.dirty) setEditorStatus('Unsaved changes');
     document.getElementById('deck-editor-count').textContent = `${deck.length} / 40 cards`;
     document.getElementById('deck-editor-list').innerHTML = deck.length ? deck.map((id) => {
-      const card = cards.find((entry) => entry.id === canonicalId(id)) || collectionCards().find((entry) => entry.id === canonicalId(id));
-      return card ? `<div class="editor-deck-row" draggable="true" data-editor-drag-remove="${card.id}" ${cardPreviewAttrs(card)}><img src="${card.art.split('?')[0]}" alt=""/><span><small>${card.title}</small><strong>${displayedCardName(card)}</strong></span>${cardReviewButton(card)}<button type="button" data-editor-card="${card.id}" data-editor-delta="-1" aria-label="Remove ${displayedCardName(card)}">−</button></div>` : '';
+      const original = cards.find((entry) => entry.id === canonicalId(id)) || collectionCards().find((entry) => entry.id === canonicalId(id));
+      if (Strip.exclusive(original) && !Strip.enabled()) return '<div class="editor-deck-row">Strip Battle only<button data-editor-card="'+id+'" data-editor-delta="-1">Remove</button></div>';
+      const card = Strip.variant(original);
+      return card ? `<div class="editor-deck-row" draggable="true" data-editor-drag-remove="${id}" ${cardPreviewAttrs(card)}><img src="${card.art.split('?')[0]}" alt=""/><span><small>${card.title}</small><strong>${displayedCardName(card)}</strong></span>${cardReviewButton(card)}<button type="button" data-editor-card="${id}" data-editor-delta="-1" aria-label="Remove ${displayedCardName(card)}">−</button></div>` : '';
     }).join('') : '<p class="editor-empty">Your deck is empty. Drag cards here or add them from the list.</p>';
     document.getElementById('deck-editor-cards').innerHTML = shown.map((card) => {
       const unavailable = !ready || !editorDraft || !card.owned || deck.length >= 40 || card.inDeck >= card.deckLimit;

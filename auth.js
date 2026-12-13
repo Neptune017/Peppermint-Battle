@@ -17,6 +17,9 @@
   const profileNickname = document.getElementById('account-profile-nickname');
   const avatarChoices = document.getElementById('account-avatar-choices');
   const newPassword = document.getElementById('account-new-password');
+  const consent = document.getElementById('allow-strip');
+  const male = document.getElementById('prefer-male');
+  const female = document.getElementById('prefer-female');
   const profileSave = document.getElementById('account-profile-save');
   const signOut = document.getElementById('account-signout');
   let supabaseClient = null;
@@ -73,7 +76,12 @@
   function updateAccountUI(session) {
     currentSession = session || null;
     const user = currentSession?.user;
-    window.peppermintCurrentUser = user ? { id: user.id, email: user.email, nickname: user.user_metadata?.nickname || '', avatarCardId: user.user_metadata?.avatarCardId || '' } : null;
+    const stripAllowed = !!user && !user.is_anonymous && user.user_metadata?.stripAllowed === true;
+    const cardGender = ['male','female'].includes(user?.user_metadata?.cardGender) ? user.user_metadata.cardGender : 'both';
+    consent.checked = stripAllowed;
+    male.checked = cardGender !== 'female';
+    female.checked = cardGender !== 'male';
+    window.peppermintCurrentUser = user ? { stripAllowed, cardGender, id: user.id, email: user.email, nickname: user.user_metadata?.nickname || '', avatarCardId: user.user_metadata?.avatarCardId || '' } : null;
     button.textContent = user ? 'ACCOUNT' : 'SIGN IN';
     form.classList.toggle('hidden', Boolean(user));
     modeToggle.classList.toggle('hidden', Boolean(user));
@@ -156,7 +164,9 @@
       if (nickname.length < 2) throw new Error('Nickname must be at least 2 characters.');
       const metadata = currentSession.user.user_metadata;
       const avatarCardId = window.peppermintOwnsAvatar(selectedAvatarCardId) ? selectedAvatarCardId : metadata?.avatarCardId || '';
-      const updates = { data: { ...metadata, nickname, avatarCardId } };
+      if (!male.checked && !female.checked) throw new Error('Choose at least one card preference.');
+      const cardGender = male.checked && female.checked ? 'both' : male.checked ? 'male' : 'female';
+      const updates = { data: { ...metadata, nickname, avatarCardId, stripAllowed: consent.checked, cardGender } };
       if (newPassword.value) updates.password = newPassword.value;
       const { data, error } = await supabaseClient.auth.updateUser(updates);
       if (error) throw error;
