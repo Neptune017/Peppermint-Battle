@@ -6,9 +6,9 @@ const ids={};
 const env={assert,NodeFilter:{},MutationObserver:class{observe(){}},console,document:Object.assign(element(),{createTreeWalker:()=>({nextNode(){}}),body:element(),documentElement:element(),createElement:element,getElementById:id=>ids[id]??=element()}),performance,crypto,location:{search:'',href:'http://localhost'},navigator:{userAgent:''},URL,URLSearchParams,localStorage:{getItem(){return null},setItem(){}},addEventListener(){},dispatchEvent(){},requestAnimationFrame(){},cancelAnimationFrame(){},Image:class{},Audio:class{},CustomEvent:class{},setTimeout(){},setInterval(){},clearTimeout(){},clearInterval(){},matchMedia:()=>({matches:false,addEventListener(){}})};
 env.window=env;
 vm.createContext(env);
-for (const name of ['strip-assets','strip-battle','game','strip-ui','boosters']) {
+for (const name of ['strip-assets','action-pack','strip-battle','hero-cards','hero-city','game','strip-ui','boosters']) {
  let src=fs.readFileSync(name+'.js','utf8');
- if(name==='boosters')src=src.replace('  function collectionCards()', '  window.testCollection={collectionCards,visiblePack,normalizeSave,load(save){profileId="test";player=save;}}; function collectionCards()');
+ if(name==='boosters')src=src.replace('  function collectionCards()', '  window.testCollection={drawOne,isUnlocked,collectionCards,visiblePack,normalizeSave,load(save){profileId="test";player=save;}}; function collectionCards()');
  vm.runInContext(src,env,{filename:name+'.js'});
 }
 vm.runInContext(`
@@ -23,7 +23,7 @@ assert.equal(Strip.label('Fighters',true),'Outfits');
 window.peppermintCurrentUser={id:'test',cardGender:'female'};
 assert.equal(pack().length,0);
 window.peppermintCurrentUser.stripAllowed=true;
-assert.equal(pack().length,6);
+assert.equal(pack().length,7);
 assert.equal(Strip.variant(Strip.actions[0]).gender,'female');
 for(const id of ['academy','wild-west','island-paradise','living-toy','winter-ball','valhalla','toxic-sewer','fun']){
  const p=newPlayer(true,id,null,true,false,true);
@@ -35,7 +35,7 @@ for(const id of ['academy','wild-west','island-paradise','living-toy','winter-ba
  assert.ok(![...normal.hand,...normal.deck,...normal.life.middle,normal.life.main].some(Strip.exclusive));
 }
 window.peppermintCurrentUser.cardGender='both';
-assert.equal(pack().length,11);
+assert.equal(pack().length,12);
 const [a,b]=Strip.actions.map(c=>c.id);
 const save=testCollection.normalizeSave({version:3,cards:{[a]:3,[b]:3},deckSlots:[{name:'Test',id:'test',cards:[a,b,a,b]}]});
 assert.deepEqual(save.deckSlots.find(s=>s.id==='test').cards,[a,b,a]);
@@ -152,3 +152,131 @@ console.log('Strip Battle tests passed');
 `,env);
 
 // Strip Battle avatar and transformation regressions are exercised below.
+vm.runInContext(`
+{
+ const account=window.peppermintCurrentUser;
+ const pool=()=>testCollection.visiblePack('action-pack');
+ assert.ok(testCollection.isUnlocked('action-pack'));
+ account.stripAllowed=false;
+ assert.equal(pool().length,22);
+ for(let i=0;i<30;i++)assert.ok(!testCollection.drawOne('action-pack',i===0).card.stripOnly);
+ account.stripAllowed=true;
+ for(const gender of ['male','female','both']){
+   account.cardGender=gender;
+   assert.equal(pool().length,gender==='both'?35:30);
+   assert.equal(new Set(pool().map(c=>c.name)).size,30);
+ }
+ const player=match.player,enemy=match.opponent;
+ player.isAI=true; enemy.isAI=true;
+ match.formationMode=false;match.active='player';match.tutorialMode=false;
+ queueDrawAnimation=()=>{};
+ for(const template of pool()){
+   const action=cloneCard(template), key=action.actionKey;
+   const unit=get('dharma');
+   const target=get('dharma');
+   const pet={...get('runny'),type:'Creature',element:unit.element};
+   const bare=Strip.makeDeck([unit],catalog)[0];
+   for(const side of [player,enemy]){
+     side.hand=[];side.deck=[];side.destroyed=[];side.transformationDeck=[];
+     side.life={middle:[null,null,null],familiars:[null,null,null],main:null};
+     side.lanes=[null,null,null];side.bodyDeck=Strip.makeDeck([unit],catalog);
+   }
+   match.energy=10;match.eventActor=player;
+   player.hand=[action];enemy.lanes[0]=target;
+   if(action.name.endsWith(' Lesson')){
+     unit[action.cost===2?'role':'element']=action.name.split(' ')[0];
+     player.lanes[0]=unit;
+   }
+   if(key==='Instruction')player.lanes=[unit,{...get('dharma'),attack:12},null];
+   if(key==='Contract'){player.lanes[0]=unit;player.hand.push(pet);}
+   if(key==='SomethingYouNeed'){
+     player.life.middle[1]=pet;match.formationMode=true;
+     assert.equal(ActionPack.play(player,action),false);
+     match.formationMode=false;
+   }
+   if(key==='Overcrowded')enemy.lanes=[target,get('dharma'),get('dharma')];
+   if(key==='Initiation')player.lanes=[unit,pet,null];
+   if(key==='DoctorsInspection'){enemy.hand=[target];enemy.lanes[0]=null;}
+   if(key==='StolenClothes'){enemy.lanes[0]=bare;enemy.deck=[target];enemy.hand=[unit];enemy.transformationDeck=[{...unit,type:'Transformation'}];}
+   if(key==='BodyPainting')player.lanes[0]=bare;
+   if(key==='AccessDenied'){
+     match.active='opponent';assert.ok(ActionPack.react(enemy,target,0));match.active='player';
+     assert.ok(enemy.hand.includes(target));continue;
+   }
+   resolveActivateAction(player,action.instance);
+   assert.equal(match.energy,10-action.cost,key);
+   assert.ok(!player.hand.includes(action),key);
+   if(action.name.endsWith(' Lesson'))assert.equal(unit.attackBonus,action.cost===2?2:1,key);
+   if(key==='Contract')assert.equal(familiarAtLane(player,0),pet);
+   if(key==='Instruction')assert.equal(unit.attackBonus,2);
+   if(key==='SomethingYouNeed'){assert.equal(enemy.life.middle[1],pet);assert.equal(target.attackBonus,-2);}
+   if(key==='Overcrowded')assert.equal(target.attackBonus,-2);
+   if(key==='Decoy'){
+     assert.ok(canTargetLane(target,2,player,0));assert.ok(!canTargetLane(target,2,player,2));
+     ActionPack.expire(player);assert.equal(player.lanes[0],null);assert.equal(action.type,'Action');
+   }
+   if(key==='DoctorsInspection')assert.ok(Strip.isBody(enemy.hand[0]));
+   if(key==='StolenClothes')assert.equal(enemy.destroyed.length,3);
+   if(key==='WardrobeMalfunction')assert.equal(target.ability,'');
+   if(key==='BodyPainting')assert.equal(bare.ability,target.ability);
+   if(key==='ArtClass')assert.ok(Strip.isBody(player.lanes[0]));
+   if(['ArtClass','SpinTheBottle','Initiation','BareItAll'].includes(key))assert.ok(Strip.isBody(enemy.lanes[0]),key);
+   if(key==='Initiation')assert.equal(effectiveAttack(enemy.lanes[0],enemy),0);
+   if(key==='BareItAll')assert.ok(enemy.lanes[0].attackBonus>0);
+ }
+ console.log('Action Pack tests passed');
+ window.peppermintCurrentUser={id:'test',cardGender:'both',stripAllowed:true};
+ window.peppermintCombatEffects=null;
+ assert.equal(heroLibrary.length,27);
+ assert.equal(testCollection.visiblePack('hero-city').length,27);
+ for(let i=0;i<100;i++){
+   const p=newPlayer(true,'hero-city',null,true,false,i%2===0);
+   assert.ok(p.hand.some(c=>c.id===p.avatar.id));
+   assert.equal(p.transformationDeck.length,2);
+   assert.equal([...p.hand,...p.deck,...p.life.middle,p.life.main].filter(c=>c.id==='hc-dog').length,2);
+ }
+ const city=match.player=newPlayer(false,'hero-city'),other=match.opponent=newPlayer(true,'hero-city');
+ city.lanes=[get('hc-jet'),get('hc-brody'),null];other.lanes=[get('hc-shark'),null,null];
+ match.energy=6;city.hand=[get('hc-arrest')];
+ assert.ok(HeroCity.play(city,city.hand[0]));
+ assert.equal(other.lanes[0].attackBonus,-2);
+ HeroCity.attack(city.lanes[0],city,0,null,'lane');
+ assert.equal(city.lanes[1].attackBonus,1);
+ assert.equal(city.lanes[0].attackBonus,1);
+ 
+ match.strip=true;
+ for(const n of ['jet','brody','chase','coyote','manuel','alex']){
+   const file=resultCharacterPath(get('hc-'+n),'loss').split('?')[0];
+   assert.equal(file,'assets/strip/loss/'+(['manuel','alex'].includes(n)?'hc-':'')+n+'.webp');
+   assert.ok(resultCharacterPath(get('hc-'+n),'victory').startsWith('assets/result-characters/'));
+ }
+ match.strip=false;match.energy=20;match.turnSerial=2;
+ other.lanes[0].ready=true;city.hand=[get('hc-pin')];
+ assert.ok(HeroCity.play(city,city.hand[0]));
+ assert.equal(canCardAttack(other.lanes[0]),false);
+ city.lanes[0]=null;
+ assert.ok(canCardAttack(other.lanes[0]));
+ city.lanes=[get('hc-jet'),get('hc-brody'),get('hc-chase')];
+ city.lanes[0].enteredCity=2;city.lanes[2].attacked=true;
+ match.fieldCard={id:'hc-field'};
+ HeroCity.end(city);
+ assert.equal(city.lanes[0].id,'hc-jet');
+ assert.equal(city.lanes[1],null);
+ assert.ok(city.hand.some(c=>c.id==='hc-brody'));
+ assert.equal(city.lanes[2].id,'hc-chase');
+ match.fieldCard=null;
+ city.isAI=true;city.bodyDeck=Strip.makeDeck(heroLibrary,allCardCatalog());
+ city.lanes=[null,null,null];
+ city.hand=[get('hc-weight'),get('hc-alex')];
+ assert.ok(HeroCity.play(city,city.hand[0]));
+ assert.equal(city.lanes[0].type,'Body');
+ assert.equal(city.lanes[0].name,'Alex');
+ city.hand=[get('ip-solarium')];
+ assert.ok(HeroCity.play(city,city.hand[0]));
+ assert.equal(city.lanes[0].attackBonus,1);
+ city.destroyed.push(get('hc-alex'));city.hand=[get('ts-patchingoutfit')];
+ assert.ok(HeroCity.play(city,city.hand[0]));
+ assert.equal(city.hand[0].id,'hc-alex');
+ console.log('Hero City tests passed');
+}
+`,env);

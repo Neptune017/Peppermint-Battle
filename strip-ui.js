@@ -22,6 +22,7 @@
       location.reload();
       return;
     }
+    if(previous && document.getElementById('card-library-dialog').open) renderCardLibrary();
     previous = key;
     document.getElementById('booster-results').replaceChildren();
     window.peppermintCollection?.renderBoosterDisplay();

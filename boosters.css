@@ -274,3 +274,5 @@
   .booster-flight-stage { display: none; }
   .booster-pull { animation: none; }
 }
+
+#booster-dialog[data-booster-deck="hero-city"]{background:linear-gradient(125deg,#061330e8,#07183299),url("assets/backgrounds/field-hero-city.webp") center/cover}

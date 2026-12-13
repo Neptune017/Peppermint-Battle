@@ -11,13 +11,15 @@
     { id: 'living-toy', name: 'Living Toy', logo: 'assets/deck-logos/living-toy.webp', pack: 'assets/booster-packs/living-toy-dollmaster-fritz-booster-pack-cutout.webp', field: 'assets/backgrounds/field-toy-store.webp' },
     { id: 'winter-ball', name: 'Winter Ball', logo: 'assets/deck-logos/winter-ball.webp', pack: 'assets/booster-packs/winter-ball-topaz-diamond-dimitri-booster-pack-cutout.webp', field: 'assets/backgrounds/field-christmas-mall.webp' },
     { id: 'valhalla', name: 'Valhalla', logo: 'assets/deck-logos/valhalla.webp', pack: 'assets/booster-packs/valhalla-booster-pack-cutout.webp', field: 'assets/backgrounds/field-valhalla-bar.webp' },
+    { id:'action-pack', name:'Action Pack', logo:'assets/action-pack/logo.svg', pack:'assets/action-pack/pack-foil.webp', field:'assets/backgrounds/academy-grounds.webp' },
+    { id:'hero-city', name:'Hero City', logo:'assets/deck-logos/hero-city.webp', pack:'assets/booster-packs/hero-city.webp', field:'assets/backgrounds/field-hero-city.webp' },
     { id: 'toxic-sewer', name: 'Toxic Sewer', logo: 'assets/deck-logos/toxic-sewer.webp', pack: 'assets/booster-packs/toxic-sewer-booster-pack-cutout.webp?v=aemi-details', field: 'assets/backgrounds/field-toxic-sewers.webp' },
   ];
   const STORAGE_KEY = 'peppermint-battle-collection-v2';
   const cardsByDeck = buildBoosterCatalog();
   let profileId = null;
   let player = readLocalSave(profileId).save;
-  let activeDeck = 'toxic-sewer';
+  let activeDeck = 'hero-city';
   let editorDraft = null;
   let pendingCollectionLoad = null;
   let saveRevision = 0;
@@ -67,16 +69,20 @@
   document.getElementById('card-review-close').addEventListener('click', () => document.getElementById('card-review-dialog').close());
   document.getElementById('card-review-dialog').addEventListener('click', (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
   function mainCards(deckId) {
+    if(deckId==="action-pack") return ActionPack.cards;
     const source = deckId === 'wild-west' ? wildWestLibrary
       : deckId === 'island-paradise' ? islandParadiseLibrary
       : deckId === 'living-toy' ? livingToyLibrary
       : deckId === 'winter-ball' ? winterBallLibrary
       : deckId === 'valhalla' ? [...valhallaLibrary, ...cardLibrary.filter((card) => card.id === 'academy-sabrina')]
+      : deckId === 'hero-city' ? heroLibrary
       : deckId === 'toxic-sewer' ? toxicSewerLibrary
       : cardLibrary.filter((card) => !['locker-room', 'zodiac-egg'].includes(card.id));
     return source.filter((card) => card.type !== 'Transformation');
   }
   function rarityFor(card) {
+    if(card.actionKey==="AccessDenied") return "Ultra Rare";
+    if(["Decoy","SomethingYouNeed","Initiation"].includes(card.actionKey)) return "Super Rare";
     const type = card.type || 'Fighter';
     if (type === 'Transformation') return 'Ultra Rare';
     if (card.cost === 5) return 'Super Rare';
@@ -89,6 +95,7 @@
   }
   function buildBoosterCatalog() {
     function transformationsForDeck(deckId) {
+    if (deckId === 'hero-city') return heroLibrary.filter(c=>c.type==='Transformation');
     if (deckId === 'toxic-sewer') return toxicSewerLibrary.filter((card) => card.type === 'Transformation');
     const ids = { 'wild-west':['zodiac-guardian-rick','ww-zodiac-guardian-brian'], 'island-paradise':['ip-coyote-zodiac','ip-chase-zodiac'], 'living-toy':['lt-zodiac-fritz'], 'winter-ball':['wb-zodiac-topaz','wb-zodiac-dimitri'], 'valhalla':['zodiac-guardian-sabrina'] }[deckId] || [];
     return [...new Map(allCardCatalog().filter((card) => card.type === 'Transformation' && ids.includes(card.id)).map((card) => [card.id, card])).values()];
@@ -126,8 +133,8 @@
       tutorialRewardClaimed: false,
     };
   }
-  const visiblePack = id => cardsByDeck[id].filter(Strip.visible);
-  const variantsOf = card => card.pair ? Strip.actions.filter(c => c.name === card.name) : [card];
+  const visiblePack = id => cardsByDeck[id].filter(Strip.visible).map(c=>c.altArt?{...c,art:window.peppermintCurrentUser?.cardGender==='female'?c.altArt:allCardCatalog().find(x=>x.id===c.id).art}:c);
+  const variantsOf = card => card.pair ? (card.actionKey ? ActionPack.cards : Strip.actions).filter(c => c.name === card.name) : [card];
   const sharedCount = (deck,card) => {
     const ids = variantsOf(card).map(c=>c.id);
     return deck.filter(id=>ids.includes(id)).length;
@@ -138,7 +145,7 @@
   const restricted = ids => ids.some(id => exclusiveIds.has(id));
 
   function collectionCards() {
-    const source = [...new Map([...mainCards('academy'), ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary, ...toxicSewerLibrary, ...allCardCatalog().filter((card) => card.type === 'Transformation')].filter((card) => card && card.art).map((card) => [card.id, card])).values()];
+    const source = [...new Map([...ActionPack.cards, ...mainCards('academy'), ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary, ...heroLibrary, ...toxicSewerLibrary, ...allCardCatalog().filter((card) => card.type === 'Transformation')].filter((card) => card && card.art).map((card) => [card.id, card])).values()];
     const seen = new Set();
     return source.filter((card) => { const key = `${card.title}|${card.name}|${card.gender || ''}`; if (seen.has(key)) return false; seen.add(key); return true; }).map((card) => ({ ...card, rarity: rarityFor(card) || 'Starter' }));
   }
@@ -270,7 +277,7 @@
     publishCollectionChange();
   }
   function getDeck(deckId = activeDeck) { return DECKS.find((deck) => deck.id === deckId) || DECKS[0]; }
-  function isUnlocked(deckId) { return Boolean(player.unlockedBoosters[deckId]); }
+  function isUnlocked(deckId) { return deckId==="action-pack" || Boolean(player.unlockedBoosters[deckId]); }
   function getStock(deckId, card) {
     const stock = player.displays[deckId] || (player.displays[deckId] = {});
     if (!Number.isFinite(stock[card.id])) stock[card.id] = DISPLAY_SIZE[card.rarity];
@@ -308,7 +315,7 @@
     const left = remainingCards(activeDeck);
     const guaranteedReady = left >= 30 && (rarityRemaining(activeDeck, 'Super Rare') + rarityRemaining(activeDeck, 'Ultra Rare') > 0);
     const buyControls = '<div class="booster-buy-row"><button class="booster-buy" id="buy-one" ' + (opening || player.diamonds < 50 || left < 10 ? 'disabled' : '') + '>OPEN 1 PACK <span>50 <img class="inline-diamond-icon" src="assets/ui-icons/diamond-currency.webp" alt="Diamonds"/></span></button><button class="booster-buy booster-buy-guaranteed" id="buy-ten" ' + (opening || player.diamonds < 150 || !guaranteedReady ? 'disabled' : '') + '>OPEN 3 PACKS <span>150 <img class="inline-diamond-icon" src="assets/ui-icons/diamond-currency.webp" alt="Diamonds"/> · GUARANTEED SUPER RARE+</span></button></div>';
-    document.getElementById('booster-display').innerHTML = `<img class="booster-deck-logo" src="${deck.logo}" alt="${deck.name}"/><div class="booster-display-heading"><div class="booster-display-copy"><span class="eyebrow">CARD SHOP · BOOSTER DISPLAY</span><h3>${deck.name}</h3><p>10 cards per pack · ${left.toLocaleString()} cards remain in this display</p>${buyControls}</div><div class="booster-pack-art"><img src="${deck.pack}" alt="${deck.name} booster pack"/>${packNavigation()}</div></div><div class="display-card-grid">${cards.map((card) => { const stock = getStock(activeDeck, card); const owned = collectionCount(card) >= collectionLimit(card); const exhausted = stock <= 0 || owned; return `<article class="display-card ${exhausted ? 'display-card-empty' : ''}" ${cardPreviewAttrs(card)} title="${exhausted ? 'All available copies collected' : `${stock} copies remain in this display`}"><img src="${card.art.split('?')[0]}" alt="" loading="lazy"/><div><small class="${rarityClass(card.rarity)}">${card.rarity} · ${card.title}</small><strong>${displayedCardName(card)}</strong><span>${stock} left${owned ? ' · collected' : ''}</span></div>${cardReviewButton(card)}</article>`; }).join('')}</div>${left < 10 ? '<p class="display-empty">This display is empty.</p>' : ''}`;
+    document.getElementById('booster-display').innerHTML = `<img class="booster-deck-logo" src="${deck.logo}" alt="${deck.name}"/><div class="booster-display-heading"><div class="booster-display-copy"><span class="eyebrow">CARD SHOP · BOOSTER DISPLAY</span><h3>${deck.name}</h3><p>10 cards per pack · ${left.toLocaleString()} cards remain in this display</p>${buyControls}</div><div class="booster-pack-art"><img src="${deck.pack}" alt="${deck.name} booster pack"/>${packNavigation()}</div></div><div class="display-card-grid">${cards.map((card) => { const stock = getStock(activeDeck, card); const owned = collectionCount(card) >= collectionLimit(card); const exhausted = stock <= 0 || owned; return `<article class="display-card ${exhausted ? 'display-card-empty' : ''}" ${cardPreviewAttrs(card)} title="${exhausted ? 'All available copies collected' : `${stock} copies remain in this display`}"><img src="${ActionPack.crop(card)}" alt="" loading="lazy"/><div><small class="${rarityClass(card.rarity)}">${card.rarity} · ${card.title}</small><strong>${displayedCardName(card)}</strong><span>${stock} left${owned ? ' · collected' : ''}</span></div>${cardReviewButton(card)}</article>`; }).join('')}</div>${left < 10 ? '<p class="display-empty">This display is empty.</p>' : ''}`;
     document.getElementById('buy-one')?.addEventListener('click', () => openPack(false));
     document.getElementById('buy-ten')?.addEventListener('click', () => openPack(true));
   }
@@ -319,7 +326,7 @@
     document.getElementById('collection-summary').textContent = `${owned} cards collected · ${allCards.length} unique cards`;
     document.getElementById('booster-collection').innerHTML = allCards.map((card) => {
       const count = owns(card), max = collectionLimit(card) * playableCopies(card).length, missing = count === 0;
-      return `<article class="collection-card ${missing ? 'not-owned' : ''}" ${cardPreviewAttrs(card)}><img src="${card.art.split('?')[0]}" alt="" loading="lazy"/><div class="collection-card-info"><small class="${rarityClass(card.rarity)}">${card.rarity} · ${card.title}</small><strong>${displayedCardName(card)}</strong><span>${count} / ${max}</span></div>${cardReviewButton(card)}</article>`;
+      return `<article class="collection-card ${missing ? 'not-owned' : ''}" ${cardPreviewAttrs(card)}><img src="${ActionPack.crop(card)}" alt="" loading="lazy"/><div class="collection-card-info"><small class="${rarityClass(card.rarity)}">${card.rarity} · ${card.title}</small><strong>${displayedCardName(card)}</strong><span>${count} / ${max}</span></div>${cardReviewButton(card)}</article>`;
     }).join('');
   }
   function renderResults(items, bundle) {
@@ -709,18 +716,18 @@
       const original = cards.find((entry) => entry.id === canonicalId(id)) || collectionCards().find((entry) => entry.id === canonicalId(id));
       if (Strip.exclusive(original) && !Strip.enabled()) return '<div class="editor-deck-row">Strip Battle only<button data-editor-card="'+id+'" data-editor-delta="-1">Remove</button></div>';
       const card = Strip.variant(original);
-      return card ? `<div class="editor-deck-row" draggable="true" data-editor-drag-remove="${id}" ${cardPreviewAttrs(card)}><img src="${card.art.split('?')[0]}" alt=""/><span><small>${card.title}</small><strong>${displayedCardName(card)}</strong></span>${cardReviewButton(card)}<button type="button" data-editor-card="${id}" data-editor-delta="-1" aria-label="Remove ${displayedCardName(card)}">−</button></div>` : '';
+      return card ? `<div class="editor-deck-row" draggable="true" data-editor-drag-remove="${id}" ${cardPreviewAttrs(card)}><img src="${ActionPack.crop(card)}" alt=""/><span><small>${card.title}</small><strong>${displayedCardName(card)}</strong></span>${cardReviewButton(card)}<button type="button" data-editor-card="${id}" data-editor-delta="-1" aria-label="Remove ${displayedCardName(card)}">−</button></div>` : '';
     }).join('') : '<p class="editor-empty">Your deck is empty. Drag cards here or add them from the list.</p>';
     document.getElementById('deck-editor-cards').innerHTML = shown.map((card) => {
       const unavailable = !ready || !editorDraft || !card.owned || deck.length >= 40 || card.inDeck >= card.deckLimit;
-      return `<article class="editor-card ${unavailable ? 'cannot-add' : ''}" draggable="${!unavailable}" data-editor-drag-add="${card.id}" ${cardPreviewAttrs(card)}><img src="${card.art.split('?')[0]}" alt="" loading="lazy"/><div class="editor-card-info"><small>${card.title} · ${displayedCardType(card)} · ${card.attack ?? 0} ATK · ${card.cost} Mana</small><strong>${displayedCardName(card)}</strong><span>Owned ${card.owned} · In deck ${card.inDeck} / ${card.deckLimit}</span><button type="button" data-editor-card="${card.id}" data-editor-delta="1" ${unavailable ? 'disabled' : ''}>ADD CARD</button>${cardReviewButton(card)}</div></article>`;
+      return `<article class="editor-card ${unavailable ? 'cannot-add' : ''}" draggable="${!unavailable}" data-editor-drag-add="${card.id}" ${cardPreviewAttrs(card)}><img src="${ActionPack.crop(card)}" alt="" loading="lazy"/><div class="editor-card-info"><small>${card.title} · ${displayedCardType(card)} · ${card.attack ?? 0} ATK · ${card.cost} Mana</small><strong>${displayedCardName(card)}</strong><span>Owned ${card.owned} · In deck ${card.inDeck} / ${card.deckLimit}</span><button type="button" data-editor-card="${card.id}" data-editor-delta="1" ${unavailable ? 'disabled' : ''}>ADD CARD</button>${cardReviewButton(card)}</div></article>`;
     }).join('') || '<p class="editor-empty">No cards match this search.</p>';
     const ascCards = window.peppermintCollection.listOwnedAscendance();
     const ascDeck = editorDraft?.ascendance || [];
     document.getElementById('ascendance-editor-count').textContent = `${ascDeck.length} / 12 cards`;
     document.getElementById('ascendance-editor-list').innerHTML = ascCards.map((card) => {
       const inDeck = ascDeck.includes(card.id), unavailable = !ready || !editorDraft || !card.owned || (!inDeck && ascDeck.length >= 12);
-      return `<article class="ascendance-editor-card ${card.owned ? '' : 'cannot-add'}" ${cardPreviewAttrs(card)}><img src="${card.art.split('?')[0]}" alt="" loading="lazy"/><div><small>ZODIAC GUARDIAN · ${card.element}</small><strong>${displayedCardName(card)}</strong><span>${card.owned ? (inDeck ? 'In this Ascendance Deck' : 'Owned') : 'Not owned'}</span></div><button type="button" data-ascendance-card="${card.id}" data-ascendance-action="${inDeck ? 'remove' : 'add'}" ${unavailable ? 'disabled' : ''}>${inDeck ? 'REMOVE' : 'ADD'}</button></article>`;
+      return `<article class="ascendance-editor-card ${card.owned ? '' : 'cannot-add'}" ${cardPreviewAttrs(card)}><img src="${ActionPack.crop(card)}" alt="" loading="lazy"/><div><small>ZODIAC GUARDIAN · ${card.element}</small><strong>${displayedCardName(card)}</strong><span>${card.owned ? (inDeck ? 'In this Ascendance Deck' : 'Owned') : 'Not owned'}</span></div><button type="button" data-ascendance-card="${card.id}" data-ascendance-action="${inDeck ? 'remove' : 'add'}" ${unavailable ? 'disabled' : ''}>${inDeck ? 'REMOVE' : 'ADD'}</button></article>`;
     }).join('');
   }
   document.getElementById('deck-editor-search').addEventListener('input', renderDeckEditor);

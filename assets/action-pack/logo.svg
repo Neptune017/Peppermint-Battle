@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300">
+<defs><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffdd5"/><stop offset=".46" stop-color="#ffdf4a"/><stop offset=".5" stop-color="#ffaf24"/><stop offset="1" stop-color="#fc5224"/></linearGradient></defs>
+<g transform="rotate(-6 320 150)" stroke-linejoin="round">
+<path fill="#241141" stroke="#fff3b7" stroke-width="8" d="M37 67L165 81 140 32 270 74 346 12 360 63 555 35 524 85 622 75 564 145 609 161 481 192 511 262 358 232 290 282 268 239 97 257 145 192 13 187 90 140Z"/>
+<g transform="skewX(-11)" font-family="Impact,Arial Black,sans-serif" font-weight="1000" text-anchor="middle" paint-order="stroke" stroke="#21113e" stroke-width="24">
+<text x="343" y="156" font-size="149" textLength="545" lengthAdjust="spacingAndGlyphs" fill="url(#gold)">ACTION</text>
+<text x="361" y="247" font-size="113" textLength="335" lengthAdjust="spacingAndGlyphs" fill="#fff9dc">PACK</text></g>
+<path fill="#57e5f6" d="M100 213l38-9-24 23zm410-13 59-15-49 32zM49 50l11-29 5 29 28 8-29 6-10 33-5-32-30-9z"/></g></svg>

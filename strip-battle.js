@@ -10,7 +10,7 @@ const Strip = (() => {
   const actions = variants.flatMap(([key,name,cost,ability]) => ['male','female'].map(gender => ({
     id: 'strip-' + key.toLowerCase() + '-' + gender, name, gender, pair:key, stripOnly:true,
     title:'Demon Onsen', type:'Action', role:'Action', cost, attack:0, maxCopies:3, deckCopies:1,
-    ability, element:'None', art:'assets/strip/actions/' + key + '-' + gender + '.webp'
+    ability, element:'None', art:'assets/strip/actions/' + key.replace('BathouseCheck-In','BathouseCheck') + '-' + gender + '.webp'
   })));
   const female = new Set(['Miss Ragna','Aemi','Zoya','Lynda','Medusa','Natsuki','Sabrina','Clary','Rebeccah','Wendy','Maman Elyza','Lorette']);
   const enabled = () => Boolean(window.peppermintCurrentUser?.id && window.peppermintCurrentUser.stripAllowed === true);
@@ -19,7 +19,7 @@ const Strip = (() => {
   const exclusive = card => card?.stripOnly || card?.id === 'locker-room';
   const visible = card => !exclusive(card) || (enabled() && (!card.gender || allowed(card.gender)));
   const variant = card => card?.pair && !allowed(card.gender)
-    ? actions.find(c => c.pair === card.pair && allowed(c.gender)) : card;
+    ? [...actions,...ActionPack.cards].find(c => c.pair === card.pair && allowed(c.gender)) : card;
   const isBody = card => card?.type === 'Body';
   const outfit = card => !!card && isFighterCard(card);
   const recovery = (owner,card) => card?.type === 'Creature' || (owner.bodyDeck ? isBody(card) : card?.type === 'Fighter');
@@ -90,9 +90,9 @@ const Strip = (() => {
     const enemy = owner===match.player ? match.opponent : match.player;
     const key = card.pair;
     const targets = key==='BathouseCheck-In' ? owner.destroyed.filter(isBody)
-      : key==='ColdPlunge' ? enemy.lanes.filter(outfit)
-      : key==='Massage' ? owner.lanes.filter(buffTarget)
-      : owner.lanes.concat(enemy.lanes).filter(key==='EnjoyingTheView' ? isBody : outfit);
+      : key==='ColdPlunge' ? enemy.lanes.filter(c=>outfit(c)&&!c.tentacles)
+      : key==='Massage' ? owner.lanes.filter(c=>buffTarget(c)&&!c.tentacles)
+      : owner.lanes.concat(enemy.lanes).filter(key==='EnjoyingTheView' ? isBody : c=>outfit(c)&&!c.tentacles);
     if (simulate) return !!targets.length;
     if (!targets.length) {announceEffect('No eligible cards for '+card.name+'.'); return false;}
     function apply(id) {
@@ -105,10 +105,17 @@ const Strip = (() => {
       if (key==='Massage') addPermanentAttack(target,1,card.name);
       if (key==='ColdPlunge') target.skipAttackNext=true;
       if (key==='EnjoyingTheView') drawCard(owner);
+      const affected = key==='TextileFreeSauna' ? targets : [target];
+      const positions=affected.map(c=>{
+        const side=enemy.lanes.includes(c)?enemy:owner;
+        const lane=side.lanes.indexOf(c);
+        return [side,lane<0?1:lane];
+      });
       if (key==='TextileFreeSauna') for (const side of [owner,enemy]) {
         side.lanes.slice().forEach((unit,i)=>{if(outfit(unit) && side.lanes[i]===unit) destroyUnit(side,i);});
       }
       render();
+      positions.forEach(([side,i])=>ActionPack.flash(side,i,card));
     }
     if (['TextileFreeSauna','EnjoyingTheView'].includes(key)) apply(targets[0].instance);
     else chooseEffect(owner,card.name,card.ability,targets.map(c=>({value:c.instance,label:c.name,detail:c.title||'Body'})),apply);

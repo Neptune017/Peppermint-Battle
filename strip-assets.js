@@ -1,5 +1,5 @@
 const stripAssets = {
-  "body": {
+  "body": { "Alex":"alex", "Manuel":"manuel",
     "Topaz": "topaz",
     "Natsuki": "natsuki",
     "Blake": "blake",
@@ -41,7 +41,7 @@ const stripAssets = {
     "Rebeccah": "rebeccah",
     "Topaz & Diamond": "topaz-diamond"
   },
-  "loss": {
+  "loss": { "Alex":"hc-alex", "Manuel":"hc-manuel",
     "Coyote": "coyote",
     "Medusa": "medusa",
     "Pryce": "pryce",
