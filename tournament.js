@@ -102,6 +102,15 @@ panel.id='battle-setup'; select.append(panel);
 const decks=Object.keys(deckNames).filter(id=>!['fun','mixed','collection'].includes(id));
 let custom=false, tournament=false, cup=null;
 const rules=[['Standard','Break the last Life card.','standard','collection'],['Formation','Highest ATK after 12 turns.','formation','formation-custom'],['Strip','Outfits leave Bodies on the field.','strip-test','strip'],['Formation + Strip','Build a formation with Outfits and Bodies.','hybrid','hybrid-custom']];
+function setModeImage(img){
+ const art=img.dataset.modeArt;
+ const gender=window.peppermintCurrentUser?.cardGender;
+ let file=art;
+ if(art==='strip') file=gender==='male'?'strip':gender==='female'?'strip-female':'strip-mixed';
+ if(art==='hybrid' && (gender==='male'||gender==='female')) file+='-'+gender;
+ img.src='assets/menu-buttons/'+file+'.webp?v=menu28';
+}
+window.addEventListener('peppermint-auth-state',()=>panel.querySelectorAll('img[data-mode-art]').forEach(setModeImage));
 function setup(stage=0){
  tournament=stage===2;
  panel.innerHTML=`<span class="eyebrow">${['BEFORE BATTLE',custom?'CUSTOM DECK':'PREBUILT DECK','TOURNAMENT • 8 DECKS'][stage]}</span><h2>${['Choose your deck type','Choose a mode','Choose tournament rules'][stage]}</h2><div></div>`;
@@ -113,7 +122,7 @@ function setup(stage=0){
  const b=document.createElement('button'),art=artwork[name];
  b.type='button';
  if(art){
- const img=document.createElement('img');img.alt='';img.src='assets/menu-buttons/'+art+'.webp';b.append(img);
+ const img=document.createElement('img');img.alt='';img.dataset.modeArt=art;setModeImage(img);b.append(img);
  }else b.className='setup-back';
  const title=document.createElement('strong'),detail=document.createElement('small');
  const labels=hu&&{

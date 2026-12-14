@@ -1093,7 +1093,7 @@ const formationCardAbilities = {
 
 const sewerMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 function syncFieldBackground() {
-  const fieldTheme = match.fieldCard?.id || 'city-night';
+  const fieldTheme = match.fieldCard?.id || (match.cup || match.spectating ? 'cup-arena' : 'city-night');
   document.body.dataset.fieldTheme = fieldTheme;
   for (const video of document.querySelectorAll('video[data-field-video]')) {
     const active = video.dataset.fieldVideo === fieldTheme;
@@ -2289,11 +2289,25 @@ function animateShatter(source, element, variant = '') {
   else queueRivalAnimation(animate);
   return shatterDuration - 90;
 }
+let cupCrowd, lastCupCheer = -Infinity;
+function cheerForShatter() {
+  if (match.simulating || !(match.cup || match.spectating)) return;
+  const now = performance.now();
+  if (now - lastCupCheer < 350) return;
+  lastCupCheer = now;
+  cupCrowd ??= new Audio('assets/cup-cheer.wav');
+  cupCrowd.volume = .38;
+  cupCrowd.playbackRate = .95 + Math.random() * .1;
+  cupCrowd.currentTime = 0;
+  cupCrowd.play().catch(() => {});
+}
 function animateCardShatter(owner, laneIndex, card) { if(match.simulating)return;
+  cheerForShatter();
   const side = owner === match.player ? 'player' : 'opponent';
   animateShatter(document.querySelector(`[data-side="${side}"][data-lane="${laneIndex}"] .battle-card`), card.element);
 }
 function animateLifeShatter(owner, laneIndex, main = false) { if(match.simulating)return;
+  cheerForShatter();
   const side = owner === match.player ? 'player' : 'opponent';
   const selector = main ? `#${side}-life .main-life-back .life-card` : `#${side}-life .life-middle .life-card:nth-child(${laneIndex + 1})`;
   return animateShatter(document.querySelector(selector), 'Solar', 'life-shatter-overlay');

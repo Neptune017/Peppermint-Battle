@@ -100,3 +100,5 @@ img:is([src*="result-characters/hc-academy-alex-"],[src*="result-characters/hc-a
 
 .versus-stage .versus-portrait>img[data-versus-stance^="fh-"]{max-width:100%;object-position:center bottom;--stance-pan:0px}
 body[data-field-theme="fh-2"],body[data-field-theme="fh-2"]::before,#booster-dialog[data-booster-deck="fairy-hunt"]{background:linear-gradient(120deg,#06152bab,#06292360),url("assets/backgrounds/field-fairy-hunt.webp") center/cover;filter:none}
+
+body[data-field-theme="cup-arena"]::before{background:linear-gradient(#12183140,#11173055 55%,#111730a8),url("assets/cup-arena.webp") center/cover no-repeat}
