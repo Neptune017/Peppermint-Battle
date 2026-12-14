@@ -105,12 +105,35 @@ const rules=[['Standard','Break the last Life card.','standard','collection'],['
 function setup(stage=0){
  tournament=stage===2;
  panel.innerHTML=`<span class="eyebrow">${['BEFORE BATTLE',custom?'CUSTOM DECK':'PREBUILT DECK','TOURNAMENT • 8 DECKS'][stage]}</span><h2>${['Choose your deck type','Choose a mode','Choose tournament rules'][stage]}</h2><div></div>`;
+ const hu=localStorage.getItem('peppermint-battle-language')==='hu';
+ panel.querySelector('h2').textContent=(hu?['Hogyan szeretnél játszani?','Válassz játékmódot','Válassz bajnoksági szabályokat']:['Choose how to play','Choose a mode','Choose tournament rules'])[stage];
+ if(hu)panel.querySelector('.eyebrow').textContent=['CSATA ELŐTT',custom?'SAJÁT PAKLI':'KÉSZ PAKLI','BAJNOKSÁG • 8 PAKLI'][stage];
+ const artwork={'Custom deck':'custom','Prebuilt deck':'prebuilt',Tutorial:'tutorial',Standard:'standard',Formation:'formation',Strip:'strip','Formation + Strip':'hybrid',Tournament:'tournament'};
  function option(name,desc,run){
- const b=document.createElement('button');b.innerHTML=`<strong>${name}</strong><small>${desc}</small>`;b.onclick=run;panel.lastChild.append(b);
+ const b=document.createElement('button'),art=artwork[name];
+ b.type='button';
+ if(art){
+ const img=document.createElement('img');img.alt='';img.src='assets/menu-buttons/'+art+'.webp';b.append(img);
+ }else b.className='setup-back';
+ const title=document.createElement('strong'),detail=document.createElement('small');
+ const labels=hu&&{
+ custom:['Saját pakli','Játssz az összegyűjtött lapjaiddal.'],
+ prebuilt:['Kész pakli','Válassz kész paklit a VS képernyőn.'],
+ tutorial:['Oktatójáték','Ismerd meg a játékot lépésről lépésre.'],
+ standard:['Normál','Pusztítsd el az ellenfél utolsó életkártyáját.'],
+ formation:['Formáció','12 kör után a nagyobb támadóerő nyer.'],
+ strip:['Vetkőzés','A ruhák elvesztése után a testek a pályán maradnak.'],
+ hybrid:['Formáció + Vetkőzés','Építs formációt ruhákból és testekből.'],
+ tournament:['Bajnokság',window.peppermintCurrentUser?'Három győzelemért a csatajutalmak mellé 500 gyémánt jár.':'Jelentkezz be a csatajutalmakért és az 500 gyémántos fődíjért.'],
+ back:['Vissza',stage===2?'Játékmódok':'Pakliválasztás']
+ }[art||'back'];
+ title.textContent=labels?labels[0]:name;detail.textContent=labels?labels[1]:desc;b.append(title,detail);
+ b.onclick=run;panel.lastChild.append(b);
  }
  if(!stage){
  option('Custom deck','Play with cards you’ve collected.',()=>{custom=true;setup(1)});
  option('Prebuilt deck','Choose a ready-to-play deck on the VS screen.',()=>{custom=false;setup(1)});
+ option('Tutorial','Learn the game step by step.',()=>{custom=false;vs('tutorial')});
  return;
  }
  function vs(mode){
@@ -121,7 +144,6 @@ function setup(stage=0){
  rules.slice(0,Strip.enabled()?4:2).forEach(rule=>option(rule[0],rule[1],()=>vs(rule[custom?3:2])));
  if(!tournament){
  option('Tournament',window.peppermintCurrentUser?'Three wins • battle rewards + 500 Diamonds for the champion':'Sign in to earn battle rewards and the 500 Diamond bonus',()=>setup(2));
- if(!custom)option('Tutorial','Learn the game step by step.',()=>vs('tutorial'));
  }
  option('Back',stage===2?'Battle modes':'Deck types',()=>setup(stage-1));
 }

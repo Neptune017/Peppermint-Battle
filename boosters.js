@@ -12,7 +12,7 @@
     { id: 'winter-ball', name: 'Winter Ball', logo: 'assets/deck-logos/winter-ball.webp', pack: 'assets/booster-packs/winter-ball-topaz-diamond-dimitri-booster-pack-cutout.webp', field: 'assets/backgrounds/field-christmas-mall.webp' },
     { id: 'valhalla', name: 'Valhalla', logo: 'assets/deck-logos/valhalla.webp', pack: 'assets/booster-packs/valhalla-booster-pack-cutout.webp', field: 'assets/backgrounds/field-valhalla-bar.webp' },
     { id:'action-pack', name:'Action Pack', logo:'assets/action-pack/logo.svg', pack:'assets/action-pack/pack-foil.webp', field:'assets/backgrounds/academy-grounds.webp' },
-    { id:'fairy-hunt', name:'Fairy Hunt', logo:'assets/deck-logos/fairy-hunt.webp', pack:'assets/booster-packs/fairy-hunt.webp', field:'assets/backgrounds/field-fairy-hunt.webp' },
+    { id:'fairy-hunt', name:'Fairy Hunt', logo:'assets/deck-logos/fairy-hunt.webp', pack:'assets/booster-packs/fairy-hunt.webp?v=play20', field:'assets/backgrounds/field-fairy-hunt.webp' },
     { id:'hero-city', name:'Hero City', logo:'assets/deck-logos/hero-city.webp', pack:'assets/booster-packs/hero-city.webp', field:'assets/backgrounds/field-hero-city.webp' },
     { id: 'toxic-sewer', name: 'Toxic Sewer', logo: 'assets/deck-logos/toxic-sewer.webp', pack: 'assets/booster-packs/toxic-sewer-booster-pack-cutout.webp?v=aemi-details', field: 'assets/backgrounds/field-toxic-sewers.webp' },
   ];

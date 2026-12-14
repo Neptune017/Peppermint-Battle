@@ -797,7 +797,7 @@ function renderCardLibrary(deckId = cardLibraryState.deck) {
 }
 function showCardLibrary(deckId = 'all') { renderCardLibrary(deckId); document.getElementById('card-library-dialog').showModal(); }
 function cardMarkup(card, enemy = false, compact = false) {
-  if(compact&&enemy&&card.concealed&&!match.spectating)return '<div class="card enemy-card face-down" aria-label="Hidden card">✦</div>';
+  if(compact&&enemy&&card.concealed&&!match.spectating)return '<div class="battle-card enemy-card face-down" aria-label="Hidden card"><span>✦</span></div>';
   const sideClass = enemy ? 'enemy-card' : 'player-card';
   const elementClass = `element-${(card.element || 'None').toLowerCase()}`;
   const owner = enemy ? match.opponent : match.player;
@@ -3172,7 +3172,9 @@ function animateSummon(owner, index, card) { if(match.simulating)return Promise.
   const beginAnimation = () => {
     if (owner !== match.player && owner !== match.opponent) return;
     const side = owner === match.player ? 'player' : 'opponent';
-    const lane = document.querySelector(`[data-side="${side}"][data-lane="${index}"]`);
+    const currentIndex = owner.lanes.findIndex(unit => unit?.instance === card.instance);
+    if (currentIndex < 0) return;
+    const lane = document.querySelector(`.lane[data-side="${side}"][data-lane="${currentIndex}"]`);
     lane?.classList.remove('ai-summon-pending');
     const summoned = lane?.querySelector('.battle-card');
     summoned?.classList.add('summon-pop');

@@ -83,7 +83,7 @@ const FairyHunt=(()=>{
       case 'fh-2':if(match.fieldCard?.id!==a.id)add(a.name,()=>{o.destroyed.splice(o.destroyed.indexOf(a),1);setSharedField(o,a.id,a);playFieldActivationFx(a.id)});break;
       case 'fh-22':case 'fh-28':
         if(a.id==='fh-22'&&![...o.hand,...o.lanes].some(priest))break;
-        for(const f of fairies)for(const s of suns)if(f.card!==s.card&&(a.id!=='fh-28'||Strip.outfit(f.card)&&f.side.bodyDeck))
+        for(const f of fairies)for(const s of suns)if(f.card!==s.card&&(a.id!=='fh-28'||Strip.outfit(f.card)&&f.side.bodyDeck&&(!o.isAI||f.side!==o&&s.side===o)))
           add(name(f)+' → '+name(s),()=>{if(destroyUnit(f.side,f.i))boost(s)});
         break;
       case 'fh-23':

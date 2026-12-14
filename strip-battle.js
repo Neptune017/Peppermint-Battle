@@ -60,10 +60,15 @@ const Strip = (() => {
     const required = bodyLane(owner,card);
     return required >= 0 ? index === required : !owner.lanes[index];
   }
+  function inheritTurn(from,to) {
+    for (const key of ['attacked','attacksThisTurn','skipAttackThisTurn','skipAttackNext','skipAttackTurns','skipAttackReason']) to[key]=from[key];
+    to.ready=isBody(to)||Boolean(from.ready);
+  }
   function attach(owner,card,index) {
     if(typeof FairyHunt!=='undefined')FairyHunt.attach(owner,card,index);
     const body = owner.lanes[index];
     if (owner.bodyDeck && isBody(body) && outfit(card)) {
+      inheritTurn(body,card);
       card.underBody = body;
       owner.life.familiars?.forEach(f => { if(f?.attachedTo === body.instance) f.attachedTo = card.instance; });
     }
@@ -74,7 +79,7 @@ const Strip = (() => {
     const index = owner.bodyDeck.findIndex(b => b.name === card.name);
     const body = card.underBody || (index >= 0 ? owner.bodyDeck.splice(index,1)[0] : null);
     delete card.underBody;
-    if (body) { body.ready = false; body.attacked = false; body.attacksThisTurn = 0; }
+    if (body) inheritTurn(card,body);
     return body;
   }
   function transfer(oldCard,next) {

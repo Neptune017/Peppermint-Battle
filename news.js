@@ -26,7 +26,7 @@
     const cain=Strip.visible({stripOnly:true,gender:'male'})?
       '<div class="news-strip">'+group('Cain · Body',img('assets/strip/body/cain-sharp.webp?v=15','Cain'))+
       (Strip.showLoss()?group(tr('Cain · Strip loss','Cain · Vereség vetkőzős módban'),img('assets/strip/loss/cain-sharp.webp?v=15','Cain')):'')+'</div>':'';
-    return `<header>${img('assets/deck-logos/fairy-hunt.webp','Fairy Hunt')}${img('assets/booster-packs/fairy-hunt.webp','Fairy Hunt')}</header>
+    return `<header>${img('assets/deck-logos/fairy-hunt.webp','Fairy Hunt')}${img('assets/booster-packs/fairy-hunt.webp?v=play20','Fairy Hunt')}</header>
     <h2>Fairy Hunt</h2><b>${tr('14 December 2026','2026. december 14.')}</b>
     <p>${tr('Try Fairy Hunt on either side of a trial battle. Your rival starts with their avatar’s card in hand. Find the new booster on the main menu and visit the fairy forest in the Card Shop.','A próbacsatában mindkét oldalra választhatod a Fairy Hunt paklit. Ellenfeled az avatárjához tartozó lappal a kezében kezd. A főmenüben megtalálod az új csomagot, a kártyaboltban pedig a tündérerdő fogad.')}</p>
     <h3>${tr('Decks and tournaments','Paklik és bajnokságok')}</h3>
