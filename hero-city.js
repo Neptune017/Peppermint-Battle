@@ -21,6 +21,7 @@ const HeroCity = (() => {
       showCombatCue(reaction,e,-1,[combatLane(o,i)]);
       consumeSewerAction(e,reaction);
       battle(c,i,o,{type:'lane',index:i},true);
+      if(!match.simulating) render();
     }
   }
   function attack(c,o,i,target,type){
@@ -51,6 +52,7 @@ const HeroCity = (() => {
     });
   }
   function play(o,a,simulate=false){
+    if(a.id.startsWith('fh-'))return FairyHunt.play(o,a,simulate);
     if(match.energy<a.cost||!o.hand.includes(a)||a.stripOnly&&!o.bodyDeck)return false;
     const e=enemy(o), own=o.lanes, foes=e.lanes, options=[];
     const add=(label,run,detail='')=>options.push({label,run,detail,value:options.length});

@@ -1,7 +1,7 @@
-const cityEffectFile=(card,kind)=>'assets/effects/hero-city/'+card.id+'-'+kind+'.webp?v=real1';
+const cityEffectFile=(card,kind)=>'assets/effects/'+(card.id.startsWith('fh-')?'fairy-hunt/':'hero-city/')+card.id+'-'+kind+'.webp?v=fh18';
 if(window.peppermintCombatFrameSheetManifest){
   const recipes={...window.peppermintCombatRecipes};
-  for(const c of cityCards){
+  for(const c of [...cityCards,...(typeof fairyCards==='undefined'?[]:fairyCards)]){
     recipes[c.id]={strike:c.type==='Action'?'-':'crescent+kick',skill:'gem+orbit',voice:'pulse',color:'#ffbe39'};
     for(const kind of c.type==='Action'?['skill']:['skill','strike']){
       

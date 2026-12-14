@@ -12,6 +12,7 @@
     { id: 'winter-ball', name: 'Winter Ball', logo: 'assets/deck-logos/winter-ball.webp', pack: 'assets/booster-packs/winter-ball-topaz-diamond-dimitri-booster-pack-cutout.webp', field: 'assets/backgrounds/field-christmas-mall.webp' },
     { id: 'valhalla', name: 'Valhalla', logo: 'assets/deck-logos/valhalla.webp', pack: 'assets/booster-packs/valhalla-booster-pack-cutout.webp', field: 'assets/backgrounds/field-valhalla-bar.webp' },
     { id:'action-pack', name:'Action Pack', logo:'assets/action-pack/logo.svg', pack:'assets/action-pack/pack-foil.webp', field:'assets/backgrounds/academy-grounds.webp' },
+    { id:'fairy-hunt', name:'Fairy Hunt', logo:'assets/deck-logos/fairy-hunt.webp', pack:'assets/booster-packs/fairy-hunt.webp', field:'assets/backgrounds/field-fairy-hunt.webp' },
     { id:'hero-city', name:'Hero City', logo:'assets/deck-logos/hero-city.webp', pack:'assets/booster-packs/hero-city.webp', field:'assets/backgrounds/field-hero-city.webp' },
     { id: 'toxic-sewer', name: 'Toxic Sewer', logo: 'assets/deck-logos/toxic-sewer.webp', pack: 'assets/booster-packs/toxic-sewer-booster-pack-cutout.webp?v=aemi-details', field: 'assets/backgrounds/field-toxic-sewers.webp' },
   ];
@@ -19,7 +20,7 @@
   const cardsByDeck = buildBoosterCatalog();
   let profileId = null;
   let player = readLocalSave(profileId).save;
-  let activeDeck = 'hero-city';
+  let activeDeck = 'fairy-hunt';
   let editorDraft = null;
   let pendingCollectionLoad = null;
   let saveRevision = 0;
@@ -69,6 +70,7 @@
   document.getElementById('card-review-close').addEventListener('click', () => document.getElementById('card-review-dialog').close());
   document.getElementById('card-review-dialog').addEventListener('click', (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
   function mainCards(deckId) {
+    if(deckId==='fairy-hunt')return fairyLibrary.filter(c=>c.type!=='Transformation');
     if(deckId==="action-pack") return ActionPack.cards;
     const source = deckId === 'wild-west' ? wildWestLibrary
       : deckId === 'island-paradise' ? islandParadiseLibrary
@@ -94,6 +96,7 @@
   }
   function buildBoosterCatalog() {
     function transformationsForDeck(deckId) {
+    if(deckId==='fairy-hunt')return fairyLibrary.filter(c=>c.type==='Transformation');
     if (deckId === 'hero-city') return heroLibrary.filter(c=>c.type==='Transformation');
     if (deckId === 'toxic-sewer') return toxicSewerLibrary.filter((card) => card.type === 'Transformation');
     const ids = { 'wild-west':['zodiac-guardian-rick','ww-zodiac-guardian-brian'], 'island-paradise':['ip-coyote-zodiac','ip-chase-zodiac'], 'living-toy':['lt-zodiac-fritz'], 'winter-ball':['wb-zodiac-topaz','wb-zodiac-dimitri'], 'valhalla':['zodiac-guardian-sabrina'] }[deckId] || [];
@@ -132,10 +135,10 @@
       tutorialRewardClaimed: false,
     };
   }
-  const visiblePack = id => cardsByDeck[id].filter(Strip.visible).map(c=>c.altArt?{...c,art:window.peppermintCurrentUser?.cardGender==='female'?c.altArt:allCardCatalog().find(x=>x.id===c.id).art}:c);
+  const visiblePack = id => cardsByDeck[id].filter(Strip.visible).map(c=>c.id==='ww-root'?{...c,art:wildWestLibrary.find(x=>x.id===c.id).art}:c.altArt?{...c,art:window.peppermintCurrentUser?.cardGender==='female'?c.altArt:allCardCatalog().find(x=>x.id===c.id).art}:c);
   const variantsOf = card => card.pair ? (card.actionKey ? ActionPack.cards : Strip.actions).filter(c => c.name === card.name) : [card];
   const sharedCount = (deck,card) => {
-    const ids = variantsOf(card).map(c=>c.id);
+    const ids = (card.name==='Wardrobe Malfunction'?allCardCatalog().filter(c=>c.name===card.name):variantsOf(card)).map(c=>c.id);
     return deck.filter(id=>ids.includes(id)).length;
   };
   const playableCopies = card => variantsOf(card).filter(c => Strip.variant(c).id === card.id);
@@ -144,7 +147,7 @@
   const restricted = ids => ids.some(id => exclusiveIds.has(id));
 
   function collectionCards() {
-    const source = [...new Map([...Strip.actions,...ActionPack.cards, ...mainCards('academy'), ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary, ...heroLibrary, ...toxicSewerLibrary, ...allCardCatalog().filter((card) => card.type === 'Transformation')].filter((card) => card && card.art).map((card) => [card.id, card])).values()];
+    const source = [...new Map([...Strip.actions,...ActionPack.cards, ...mainCards('academy'), ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary, ...fairyLibrary, ...heroLibrary, ...toxicSewerLibrary, ...allCardCatalog().filter((card) => card.type === 'Transformation')].filter((card) => card && card.art).map((card) => [card.id, card])).values()];
     const seen = new Set();
     return source.filter((card) => { const key = `${card.title}|${card.name}|${card.gender || ''}`; if (seen.has(key)) return false; seen.add(key); return true; }).map((card) => ({ ...card, rarity: rarityFor(card) || 'Starter' }));
   }
@@ -176,10 +179,11 @@
         if (!card || card.type === 'Transformation') return false;
         const count = counts.get(id) || 0;
         if (count >= Math.min(collectionLimit(card), cards[id] || 0)) return false;
-        if (card.pair) {
-          const used = counts.get(card.pair) || 0;
+        const sharedKey=card.name==='Wardrobe Malfunction'?card.name:card.pair;
+        if (sharedKey) {
+          const used = counts.get(sharedKey) || 0;
           if (used >= collectionLimit(card)) return false;
-          counts.set(card.pair,used+1);
+          counts.set(sharedKey,used+1);
         }
         counts.set(id, count + 1);
         return true;
@@ -354,7 +358,7 @@
     }
     const packNumber = Math.floor(revealIndex / 10) + 1, cardNumber = (revealIndex % 10) + 1;
     document.getElementById('booster-opening-progress').textContent = revealBundle ? 'Pack ' + packNumber + ' of ' + BUNDLE_PACK_COUNT + ' · Card ' + cardNumber + ' of 10' : 'Card ' + cardNumber + ' of 10';
-    appendRevealCard(item); revealIndex += 1;
+    window.drawSwish?.(); appendRevealCard(item); revealIndex += 1;
     if (revealBundle && revealIndex % 10 === 0) {
       const next = document.getElementById('next-booster-pack'); next.hidden = false;
       next.textContent = revealIndex >= revealItems.length ? 'VIEW ALL PULLS' : 'NEXT PACK · ' + (Math.floor(revealIndex / 10) + 1) + ' OF ' + BUNDLE_PACK_COUNT; return;
@@ -399,6 +403,7 @@
     const tear = () => {
       if (started || !opening || revealItems !== items) return;
       started = true;
+      window.tearFoil?.();
       window.clearTimeout(revealTimer);
       if (reducedPackMotion.matches) {
         scene.dataset.state = 'open';

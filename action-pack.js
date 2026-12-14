@@ -82,7 +82,7 @@ const ActionPack = (() => {
   }
   function crop(card,size='hand'){
     const art=card.art.split('?')[0];
-    if(!['assets/hero-city/','assets/action-pack/','assets/strip/body/','assets/strip/actions/'].some(dir=>art.startsWith(dir))) return card.art;
+    if(!['assets/fairy-hunt/','assets/hero-city/','assets/action-pack/','assets/strip/body/','assets/strip/actions/'].some(dir=>art.startsWith(dir))) return card.art;
     return 'assets/cards/crops/'+size+'/ap-'+art.split('/').pop();
   }
   function react(side,unit,i) {

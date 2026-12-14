@@ -5,7 +5,7 @@
 #news-panel button{cursor:pointer;background:#1a3051;border:1px solid #405a82;color:white;border-radius:9px;padding:8px 12px;font:600 14px system-ui}
 #news-panel nav button:hover,#news-panel nav button:focus-visible{background:#70532d}
 #news-panel .news-content{padding:2% 3% 6%}
-#news-panel header{display:grid;grid-template-columns:2fr 1fr;align-items:center;background:linear-gradient(100deg,#08122688,#05142f20),url(assets/backgrounds/field-hero-city.webp) center/cover;border-radius:18px;padding:3%}
+#news-panel header{display:grid;grid-template-columns:2fr 1fr;align-items:center;background:linear-gradient(100deg,#08122688,#05142f20),url(assets/backgrounds/field-fairy-hunt.webp) center/cover;border-radius:18px;padding:3%}
 #news-panel header img{max-height:400px;object-fit:contain}
 #news-panel img{width:100%;display:block;border-radius:10px;object-fit:contain}
 #news-panel section{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));align-items:start}
@@ -19,7 +19,7 @@
 #news-panel .news-row{display:grid;grid-template-columns:1fr 2fr 2fr 2fr;align-items:center;background:#182949;padding:14px;gap:12px;border-radius:14px}
 #news-panel .news-row img{height:clamp(100px,24vw,310px)}
 #news-panel .news-fx{display:block;background-color:transparent;border:0;padding:0;width:192px;height:192px;max-width:100%;margin:auto;background-size:500% 400%;background-position:50% 33.333%;cursor:pointer}
-#news-panel .running{animation:news-x .21s steps(5) 4,news-y .84s steps(4)}
+#news-panel .running{animation:news-x .21s steps(5) infinite,news-y .84s steps(4) infinite}
 @keyframes news-x{from{background-position-x:0}to{background-position-x:125%}}
 @keyframes news-y{from{background-position-y:0}to{background-position-y:133.333%}}
 @media(prefers-reduced-motion:reduce){#news-panel .running:not(.replay){animation:none}}

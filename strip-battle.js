@@ -49,16 +49,19 @@ const Strip = (() => {
     return owner.lanes.findIndex(c => isBody(c) && c.name === card.name);
   }
   function available(owner,card,replacing=null) {
+    if(typeof FairyHunt!=='undefined'&&FairyHunt.replace(owner,card)>=0)return true;
     if (!owner?.bodyDeck || !outfit(card)) return true;
     return bodyLane(owner,card) >= 0 || (owner.bodyDeck.some(b => b.name === card.name)
       && !owner.lanes.some(c => c && c!==replacing && (outfit(c) || c.type === 'Transformation') && c.name === card.name));
   }
   function laneOK(owner,card,index) {
     if (!card || index < 0 || index >= owner.lanes.length || !available(owner,card)) return false;
+    if(typeof FairyHunt!=='undefined'&&FairyHunt.replace(owner,card)>=0)return FairyHunt.replace(owner,card)===index;
     const required = bodyLane(owner,card);
     return required >= 0 ? index === required : !owner.lanes[index];
   }
   function attach(owner,card,index) {
+    if(typeof FairyHunt!=='undefined')FairyHunt.attach(owner,card,index);
     const body = owner.lanes[index];
     if (owner.bodyDeck && isBody(body) && outfit(card)) {
       card.underBody = body;

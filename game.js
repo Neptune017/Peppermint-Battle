@@ -77,7 +77,7 @@ const wildWestLibrary = [
   { id: 'ww-quick-draw', title: 'Wild West', name: 'Quick Draw', type: 'Action', cost: 2, attack: 0, element: 'Action', role: 'Action', art: 'assets/cards/QuickDraw.webp', ability: 'Summon a Wild West fighter from your hand immediately.' },
   { id: 'ww-duelists-gambit', title: 'Wild West', name: "Duelist's Gambit", type: 'Action', cost: 3, attack: 0, element: 'Action', role: 'Action', art: 'assets/cards/DuelistsGambit.webp', ability: 'Destroy one friendly and one enemy fighter. A random Wild West fighter you control gains permanent +1 attack.' },
   { id: 'ww-bounty-raid', title: 'General', name: 'Bounty Raid', type: 'Action', cost: 3, attack: 0, element: 'Action', role: 'Action', art: 'assets/cards/BountyRaid.webp', ability: 'Destroy every fighter in the selected lane on both fields.' },
-  { id: 'ww-root', title: 'General', name: 'Root', type: 'Action', cost: 2, attack: 0, element: 'Terra', role: 'Action', art: 'assets/cards/Root.webp', ability: 'Make an enemy fighter unable to move next turn.' },
+  { id: 'ww-root', title: 'General', name: 'Root', type: 'Action', cost: 2, attack: 0, element: 'Terra', role: 'Action', get art(){return Strip.enabled() && window.peppermintCurrentUser?.cardGender==='male'?'assets/cards/Root-strip.webp':'assets/cards/Root.webp'}, ability: 'Make an enemy fighter unable to move next turn.' },
   { id: 'ww-wanted-poster', title: 'General', name: 'Wanted Poster', type: 'Action', cost: 2, attack: 0, element: 'Action', role: 'Action', art: 'assets/cards/WantedPoster.webp', ability: 'Reduce an enemy fighter’s attack by 1 until your next turn.' },
   { id: 'ww-planting', title: 'General', name: 'Planting', type: 'Action', cost: 2, attack: 0, element: 'Terra', role: 'Action', art: 'assets/cards/Planting.webp', ability: 'Summon a Vegcritter from your deck or Pandemonium Zone.' },
   { id: 'cactus-creek', title: 'Pocket World', name: 'Cactus Creek', type: 'Action', maxCopies: 3, deckCopies: 1, cost: 2, attack: 0, element: 'Terra', role: 'Action', art: 'assets/cards/PocketWorldCactusCreek.webp', ability: 'Wild West cards in Battle Zones gain +1 attack during the opponent’s turn.' },
@@ -215,6 +215,8 @@ const toxicSewerLibrary = [
   { ...cardLibrary.find((card) => card.id === 'aemi'), deckCopies: 1 },
   { ...cardLibrary.find((card) => card.id === 'avatar-gem'), deckCopies: 1 },
 ];
+const fairyLibrary=typeof fairyCards==='undefined'?[]:fairyCards;
+const fairyDeck=[...fairyLibrary,cardLibrary.find(c=>c.id==='avatar-gem')];
 const heroLibrary = cityCards.filter(c=>c.id.startsWith('hc-'));
 const heroDeck=[...heroLibrary,cardLibrary.find(c=>c.id==='avatar-gem')];
 for (const [prefix,library] of [['ip-',islandParadiseLibrary],['wb-',winterBallLibrary],['ts-',toxicSewerLibrary]]) {
@@ -228,7 +230,7 @@ for(const card of [...cardLibrary,...islandParadiseLibrary,...wildWestLibrary,..
     Object.defineProperty(card,'art',{enumerable:true,get(){return window.peppermintCurrentUser?.cardGender==='female'?card.altArt:original;}});
   }
 }
-const deckNames = { 'hero-city':'Hero City', academy: 'Academy', 'wild-west': 'Wild West', 'island-paradise': 'Island Paradise', 'living-toy': 'Living Toy', 'winter-ball': 'Winter Ball', valhalla: 'Valhalla', 'toxic-sewer': 'Toxic Sewer', fun: 'Fun Deck', mixed: 'Mixed', collection: 'My Collection' };
+const deckNames = { 'fairy-hunt':'Fairy Hunt', 'hero-city':'Hero City', academy: 'Academy', 'wild-west': 'Wild West', 'island-paradise': 'Island Paradise', 'living-toy': 'Living Toy', 'winter-ball': 'Winter Ball', valhalla: 'Valhalla', 'toxic-sewer': 'Toxic Sewer', fun: 'Fun Deck', mixed: 'Mixed', collection: 'My Collection' };
 const isSewerAvatar = (id) => id === 'academy-ryuu' || id.startsWith('ts-');
 const aemiArtworkIds = new Set(['aemi', 'ts-aemi', 'ts-zodiac-aemi']);
 const profileAvatarId = (id) => id === 'ww-academy-fritz' ? 'academy-fritz' : id;
@@ -237,7 +239,7 @@ const avatarPortrait = (id) => `assets/avatar-headshots/${profileAvatarId(id)}.w
 const isFighterCard = (card) => (card.type || 'Fighter') === 'Fighter' && Boolean(card.role) && displayedCardType(card) === 'Fighter';
 const avatarLabel = (card) => `${card.title ? card.title + ' ' : ''}${card.name}`;
 const playerProfileName = (user) => user?.nickname || user?.email?.split('@')[0] || '';
-function allCardCatalog() { return [...new Map([...Strip.actions,...ActionPack.cards, ...heroLibrary, ...toxicSewerLibrary, ...cardLibrary, ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary].map((card) => [card.id, card])).values()]; }
+function allCardCatalog() { return [...new Map([...Strip.actions,...ActionPack.cards, ...fairyLibrary, ...heroLibrary, ...toxicSewerLibrary, ...cardLibrary, ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary].map((card) => [card.id, card])).values()]; }
 window.peppermintFighterAvatars = () => allCardCatalog()
   .filter((card) => profileAvatarId(card.id) === card.id && (card.title === 'Zodiac Guardian' || isFighterCard(card)))
   .map(({ id, name, title }) => ({ id, name, title, art: avatarPortrait(id) }));
@@ -276,6 +278,7 @@ window.addEventListener('peppermint-auth-state', (event) => window.peppermintSyn
 document.addEventListener('DOMContentLoaded', () => window.peppermintSyncPlayerIdentity());
 window.addEventListener('peppermint-collection-change', () => window.peppermintSyncPlayerIdentity());
 function transformationsForDeck(deckId) {
+  if (deckId === 'fairy-hunt') return fairyLibrary.filter(c=>c.type==='Transformation');
   if (deckId === 'hero-city') return heroLibrary.filter(c=>c.type==='Transformation');
   if (deckId === 'toxic-sewer') return toxicSewerLibrary.filter((card) => card.type === 'Transformation');
   const ids = { academy:['zodiac-guardian-kage','zodiac-guardian-ryota'], 'wild-west':['zodiac-guardian-rick','ww-zodiac-guardian-brian'], 'island-paradise':['ip-coyote-zodiac','ip-chase-zodiac'], 'living-toy':['lt-zodiac-fritz'], 'winter-ball':['wb-zodiac-topaz','wb-zodiac-dimitri'], valhalla:['zodiac-guardian-sabrina','zodiac-guardian-ryota'], fun:allCardCatalog().filter((card) => card.type === 'Transformation').map((card) => card.id) }[deckId] || [];
@@ -487,7 +490,7 @@ function matchesTransformation(fighter, transformation) {
   if (!fighter) return false;
   return fighter.name === transformation.name || (['wb-topaz-diamond','body-wb-topaz-diamond'].includes(fighter.id) && transformation.id === 'wb-zodiac-topaz');
 }
-const rivalZodiacFighters = Object.freeze({
+const rivalZodiacFighters = Object.freeze({ 'fh-20':'fh-0','fh-21':'fh-1',
   'zodiac-guardian-rick': 'ww-rick',
   'ww-zodiac-guardian-brian': 'ww-brian',
   'ip-coyote-zodiac': 'ip-coyote',
@@ -514,7 +517,7 @@ function draftRivalAvatar(deck, transformations, strip = false) {
 }
 
 function newPlayer(isAI, deckId, savedDeck = null, randomizeAvatar = false, formationMode = false, strip = false) {
-  const sourceCards = ['fun', 'mixed'].includes(deckId) ? allCardCatalog() : deckId === 'wild-west' ? wildWestLibrary : deckId === 'island-paradise' ? islandParadiseLibrary : deckId === 'living-toy' ? livingToyLibrary : deckId === 'winter-ball' ? winterBallLibrary : deckId === 'valhalla' ? valhallaLibrary : deckId === 'hero-city' ? heroDeck : deckId === 'toxic-sewer' ? toxicSewerLibrary : cardLibrary.filter((card) => !['locker-room', 'zodiac-egg'].includes(card.id));
+  const sourceCards = ['fun', 'mixed'].includes(deckId) ? allCardCatalog() : deckId === 'wild-west' ? wildWestLibrary : deckId === 'island-paradise' ? islandParadiseLibrary : deckId === 'living-toy' ? livingToyLibrary : deckId === 'winter-ball' ? winterBallLibrary : deckId === 'valhalla' ? valhallaLibrary : deckId === 'fairy-hunt' ? fairyDeck : deckId === 'hero-city' ? heroDeck : deckId === 'toxic-sewer' ? toxicSewerLibrary : cardLibrary.filter((card) => !['locker-room', 'zodiac-egg'].includes(card.id));
   const baseCards = sourceCards.filter((card) => card.type !== 'Transformation' && (!Strip.exclusive(card) || strip && Strip.visible(card)));
   let deckPool;
   if (savedDeck) {
@@ -729,7 +732,7 @@ function showDeckSelect() {
   document.getElementById('deck-select-dialog').showModal();
 }
 function escapeHTML(value = '') { return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
-function displayedCardType(card) { return ['academy-grounds', 'toy-store', 'ip-field', 'christmas-mall', 'cactus-creek', 'valhalla-bar', 'ts-field', 'hc-field'].includes(card.id) ? 'Field' : card.type || 'Fighter'; }
+function displayedCardType(card) { return ['academy-grounds', 'toy-store', 'ip-field', 'christmas-mall', 'cactus-creek', 'valhalla-bar', 'ts-field', 'fh-2', 'hc-field'].includes(card.id) ? 'Field' : card.type || 'Fighter'; }
 // Cards in a Battle Zone are battle cards regardless of their printed subtype.
 // Treat the zones as the source of truth so Creature/Fighter and older cards
 // without a type field all remain valid targets for Battle Card effects.
@@ -757,6 +760,7 @@ function renderCardLibrary(deckId = cardLibraryState.deck) {
   cardLibraryState.deck = deckId;
   const unique = (cards) => [...new Map(cards.map((card) => [`${card.title}|${card.name}|${card.gender || ''}`, card])).values()];
   const deckSources = { academy: cardLibrary.filter((card) => card.type !== 'Transformation' && !['locker-room', 'zodiac-egg'].includes(card.id)), 'wild-west': wildWestLibrary.filter((card) => card.type !== 'Transformation'), 'island-paradise': islandParadiseLibrary.filter((card) => card.type !== 'Transformation'), 'living-toy': livingToyLibrary.filter((card) => card.type !== 'Transformation'), 'winter-ball': winterBallLibrary.filter((card) => card.type !== 'Transformation'), valhalla: valhallaLibrary.filter((card) => card.type !== 'Transformation') };
+  deckSources['fairy-hunt']=fairyDeck.filter(c=>c.type!=='Transformation');
   deckSources['hero-city'] = heroDeck.filter(c=>c.type!=='Transformation');
   deckSources['action-pack'] = ActionPack.cards;
   deckSources['toxic-sewer'] = toxicSewerLibrary.filter((card) => card.type !== 'Transformation');
@@ -783,8 +787,8 @@ function renderCardLibrary(deckId = cardLibraryState.deck) {
   const transforms = sortCards(filterCards(transformSource));
   const heading = deckId === 'action-pack' ? 'ACTION PACK' : deckId === 'all' ? 'ALL DECKS' : escapeHTML(deckNames[deckId] || 'Academy');
   const section = (title, cards) => '<section class="library-section"><div class="library-section-heading"><h3>' + title + '</h3><span>' + cards.length + ' cards</span></div>' + (cards.length ? '<div class="library-card-grid">' + cards.map(libraryCardMarkup).join('') + '</div>' : '<p class="library-empty">No cards match these filters.</p>') + '</section>';
-  const ascendanceDecks = ['academy','wild-west','island-paradise','living-toy','winter-ball','valhalla','toxic-sewer','hero-city'];
-  const ascendanceGroups = deckId === 'action-pack' ? [] : (deckId === 'all' || deckId === 'fun') ? ascendanceDecks.map((key) => ({ name: deckNames[key], cards: sortCards(filterCards(transformationsForDeck(key))) })) : [{ name: deckNames[deckId] || 'Academy', cards: deckId === 'toxic-sewer' ? sortCards(filterCards(transformationsForDeck(deckId))) : transforms }];
+  const ascendanceDecks = ['academy','wild-west','island-paradise','living-toy','winter-ball','valhalla','toxic-sewer','hero-city','fairy-hunt'];
+  const ascendanceGroups = deckId === 'action-pack' ? [] : (deckId === 'all' || deckId === 'fun') ? ascendanceDecks.map((key) => ({ name: deckNames[key], cards: sortCards(filterCards(transformationsForDeck(key))) })) : [{ name: deckNames[deckId] || 'Academy', cards: ['toxic-sewer','fairy-hunt'].includes(deckId) ? sortCards(filterCards(transformationsForDeck(deckId))) : transforms }];
   const content = document.getElementById('card-library-content');
   content.innerHTML = '<div class="library-filters"><label>ELEMENT<select data-library-filter="element">' + options(elements, cardLibraryState.element, 'All elements') + '</select></label><label>CLASS<select data-library-filter="role">' + options(roles, cardLibraryState.role, 'All classes') + '</select></label><label>TYPE<select data-library-filter="type">' + options(types, cardLibraryState.type, 'All types') + '</select></label><label>SORT BY<select data-library-filter="sort"><option value="name-asc">Name · A–Z</option><option value="atk-desc">ATK · high to low</option><option value="atk-asc">ATK · low to high</option><option value="cost-desc">Cost · high to low</option><option value="cost-asc">Cost · low to high</option></select></label></div>' + section(deckId === 'action-pack' ? heading : heading + ' · MAIN DECK', mainCards) + ascendanceGroups.map((group) => section(escapeHTML(group.name) + ' · ASCENDANCE DECK', group.cards)).join('');
   content.querySelector('[data-library-filter="sort"]').value = cardLibraryState.sort;
@@ -793,6 +797,7 @@ function renderCardLibrary(deckId = cardLibraryState.deck) {
 }
 function showCardLibrary(deckId = 'all') { renderCardLibrary(deckId); document.getElementById('card-library-dialog').showModal(); }
 function cardMarkup(card, enemy = false, compact = false) {
+  if(compact&&enemy&&card.concealed&&!match.spectating)return '<div class="card enemy-card face-down" aria-label="Hidden card">✦</div>';
   const sideClass = enemy ? 'enemy-card' : 'player-card';
   const elementClass = `element-${(card.element || 'None').toLowerCase()}`;
   const owner = enemy ? match.opponent : match.player;
@@ -865,7 +870,7 @@ function lifeMarkup(player, side) {
     return `<div class="life-card ${card ? '' : 'broken'} ${familiar ? 'has-familiar' : ''} ${direct ? 'direct-life-target' : ''}" data-life-side="${side}" data-life-index="${index}" aria-label="Life zone ${index + 1}"><span class="target-mark" aria-hidden="true">⌖</span>${card ? '<img class="life-heart" src="assets/ui-icons/crystal-heart.webp" alt="" aria-hidden="true" />' : ''}${familiar ? `<img class="life-familiar" src="${familiar.art}" alt="${familiar.name} Familiar" title="${familiar.name} · Familiar" />` : ''}${poisonBadge(card)}</div>`;
   }).join('');
   const mainDirect = side === 'opponent' && match.attackMode && match.attackerLane !== null && canAttackMainLife(attacker, match.attackerLane, player);
-  const mainGuarded = player.life.middle.some(Boolean);
+  const mainGuarded = !mainDirect && player.life.middle.some(Boolean);
   const main = `<div class="life-card main-life ${player.life.main ? '' : 'broken'} ${mainDirect ? 'direct-life-target' : ''}" data-life-side="${side}" data-life-main="true" aria-label="Main life zone"><span class="target-mark" aria-hidden="true">⌖</span>${player.life.main ? '<img class="life-heart main-life-heart" src="assets/ui-icons/' + (mainGuarded ? 'crystal-heart-chained.png?v=2' : 'crystal-heart.webp') + '" alt="" aria-hidden="true" />' : ''}</div>`;
   return `<div class="life-middle">${middle}</div><div class="main-life-back">${main}</div>`;
 }
@@ -918,7 +923,8 @@ function islandParadiseBypassesLane(defender, laneIndex) {
 function canAttackMainLife(attacker, laneIndex, defender) {
   if (defender.lanes.some(ActionPack.decoy)) return false;
   const shooterHasCenterAccess = attacker?.role === 'Shooter' && (laneIndex === 1 || !defender.lanes[1] || islandParadiseBypassesLane(defender, 1));
-  const ordinaryLaneIsOpen = attacker?.role !== 'Shooter' && (!defender.lanes[laneIndex] || islandParadiseBypassesLane(defender, laneIndex));
+  if(attacker?.name==='Ryota'&&attacker.role==='Shooter'&&laneIndex>=0&&laneIndex<3&&defender.life.main&&!defender.life.middle[laneIndex]&&!defender.lanes[laneIndex])return true;
+  const ordinaryLaneIsOpen = attacker?.role!=='Shooter' && (!defender.lanes[laneIndex] || islandParadiseBypassesLane(defender, laneIndex));
   return Boolean(attacker && defender.life.main && allMiddleLifeGone(defender) && (shooterHasCenterAccess || ordinaryLaneIsOpen));
 }
 function hasLifeTarget(player, laneIndex, attacker = null) { return !match.formationMode && Boolean(player.life.middle[laneIndex] || canAttackMainLife(attacker, laneIndex, player)); }
@@ -976,7 +982,7 @@ function attackBreakdown(card, owner, { attacking = false, defending = false, ta
   const sources = [...(card.attackBonusSources || (card.attackBonus ? [card.name] : []))];
   const modifiers = [...(card.attackBonusModifiers || (card.attackBonus ? [{ amount: card.attackBonus, source: card.name }] : []))];
   const addModifier = (amount, source) => { modifiers.push({ amount, source }); sources.push(source); };
-  const bonusCity=HeroCity.bonus(card,owner);
+  const bonusCity=HeroCity.bonus(card,owner)+(typeof FairyHunt==='undefined'?0:FairyHunt.bonus(card,owner));
   if(bonusCity){attack+=bonusCity;addModifier(bonusCity,card.name);}
   const reasons = card.attackBonus ? ['Card effect'] : [];
   const index = owner.lanes.indexOf(card);
@@ -1170,8 +1176,8 @@ function render() { if(match.simulating)return;
   document.getElementById('opponent-discard').textContent = match.opponent.destroyed.length;
   document.getElementById('player-world').classList.add('hidden');
   document.getElementById('opponent-world').classList.add('hidden');
-  const fieldNames = { 'hc-field':'Hero City', 'academy-grounds': 'Academy Hall', 'ip-field': 'Island Paradise', 'toy-store': 'Toy Store', 'christmas-mall': 'Christmas Mall', 'cactus-creek': 'Cactus Creek', 'valhalla-bar': 'Valhalla Bar', 'ts-field': 'Toxic Sewers' };
-  const fieldBackgrounds = { 'hc-field':'field-hero-city', 'academy-grounds': 'field-academy-hall', 'ip-field': 'field-island-paradise', 'toy-store': 'field-toy-store', 'christmas-mall': 'field-christmas-mall', 'cactus-creek': 'field-cactus-creek', 'valhalla-bar': 'field-valhalla-bar', 'ts-field': 'field-toxic-sewers' };
+  const fieldNames = { 'fh-2':'Enchanted Forest Shrine', 'hc-field':'Hero City', 'academy-grounds': 'Academy Hall', 'ip-field': 'Island Paradise', 'toy-store': 'Toy Store', 'christmas-mall': 'Christmas Mall', 'cactus-creek': 'Cactus Creek', 'valhalla-bar': 'Valhalla Bar', 'ts-field': 'Toxic Sewers' };
+  const fieldBackgrounds = { 'fh-2':'field-fairy-hunt', 'hc-field':'field-hero-city', 'academy-grounds': 'field-academy-hall', 'ip-field': 'field-island-paradise', 'toy-store': 'field-toy-store', 'christmas-mall': 'field-christmas-mall', 'cactus-creek': 'field-cactus-creek', 'valhalla-bar': 'field-valhalla-bar', 'ts-field': 'field-toxic-sewers' };
   const fieldName = match.fieldCard ? fieldNames[match.fieldCard.id] || 'Grass Plain' : '';
   if (match.fieldCard) {
     if (match.fieldCard.card?.instance) {
@@ -1215,7 +1221,7 @@ function render() { if(match.simulating)return;
   const selectedAttacker = match.attackerLane === null ? null : match.player.lanes[match.attackerLane];
   document.getElementById('board-message').textContent = match.attackResolving ? 'Attack resolving · drag another ready fighter to queue an attack' : match.formationMode
     ? (match.selected ? 'Choose an empty slot in any lane' : 'Drag a ready fighter onto a highlighted enemy')
-    : match.attackMode ? (match.attackerLane === null ? 'Drag a ready fighter onto an attack target' : selectedAttacker?.role === 'Shooter' ? allMiddleLifeGone(match.opponent) ? 'Drag onto an adjacent enemy, Life Zone, or Main Life' : 'Drag onto an adjacent enemy or opposite Life Zone' : 'Drag onto the opposing lane or exposed Main Life') : (match.selected ? `Place ${getSelected().name} in an open lane` : 'Drag cards to play · drag Battle Cards to attack');
+    : match.attackMode ? (match.attackerLane === null ? 'Drag a ready fighter onto an attack target' : selectedAttacker?.role === 'Shooter' ? canAttackMainLife(selectedAttacker,match.attackerLane,match.opponent) ? 'Drag onto an adjacent enemy, Life Zone, or Main Life' : 'Drag onto an adjacent enemy or opposite Life Zone' : 'Drag onto the opposing lane or exposed Main Life') : (match.selected ? `Place ${getSelected().name} in an open lane` : 'Drag cards to play · drag Battle Cards to attack');
   if (match.strip) {
     const message = document.getElementById('board-message');
     const outfit = getSelected();
@@ -1240,6 +1246,7 @@ function findCardPreview(instance) {
 }
 function canActivateCardAbility(card, owner, laneIndex) {
   if (owner !== match.player || laneIndex < 0 || match.active !== 'player' || match.over || match.attackResolving || card.abilityUsedTurn === match.turn) return false;
+  if(card.id==='fh-14')return FairyHunt.cain(owner,laneIndex,true);
   if (card.id === 'ww-medusa') return match.energy >= 1 && owner.deck.length > 0;
   if (card.id === 'ww-blake') return Boolean(match.opponent.lanes[laneIndex]);
   if (card.id === 'ip-croaktail') return adjacentZones(laneIndex).some((slot) => owner.lanes[slot]?.role === 'Brawler');
@@ -1364,10 +1371,10 @@ function cottonSearchAvailable(card) {
     match.player.deck.some(c=>c.id==='academy-grounds');
 }
 // Check the same zones as the resolver without spending Mana, picking a target or advancing RNG.
-function handActionAvailable(card) {
-  const owner=match.player, {lanes,hand,deck,destroyed}=owner;
-  const rival=match.opponent.lanes;
-  if(!tutorialCanUseAction(card) || (Strip.exclusive(card) && (!owner.bodyDeck || !Strip.enabled()))) return false;
+function handActionAvailable(card,owner=match.player) {
+  const {lanes,hand,deck,destroyed}=owner;
+  const rival=(owner===match.player?match.opponent:match.player).lanes;
+  if((!owner.isAI&&!tutorialCanUseAction(card)) || (Strip.exclusive(card) && (!owner.bodyDeck || !Strip.enabled()))) return false;
   if(card.cityEffect) return HeroCity.play(owner,card,true);
   if(card.actionKey) return ActionPack.play(owner,card,true);
   if(card.pair) return Strip.action(owner,card,true);
@@ -1420,7 +1427,7 @@ function playCard(cardId, laneIndex) {
   match.attackMode = false; match.attackerLane = null;
   match.energy -= cost; match.player.hand.splice(match.player.hand.indexOf(card), 1); card.ready = false; Strip.attach(match.player,card,laneIndex); match.selected = null; render(); animateSummon(match.player, laneIndex, card).then(() => { triggerOnSummon(card, match.player, laneIndex); tutorialAdvanceAfterSummon(card,laneIndex); });
 }
-function playCost(owner, card) { if (!card) return Infinity; const fieldLanes = [...(owner?.lanes || []), ...((owner === match?.player ? match?.opponent : match?.player)?.lanes || [])]; if (card.id === 'academy-diamond' && fieldLanes.some((unit) => ['academy-topaz','wb-topaz-diamond'].includes(unit?.id))) return 0; if (card.id === 'academy-topaz' && fieldLanes.some((unit) => ['academy-diamond','wb-topaz-diamond'].includes(unit?.id))) return 0; return Math.max(0, card.cost - (Strip.bodyLane(owner,card) >= 0 ? 1 : 0)); }
+function playCost(owner, card) { if(typeof FairyHunt!=='undefined'&&FairyHunt.replace(owner,card)>=0)return 0; if (!card) return Infinity; const fieldLanes = [...(owner?.lanes || []), ...((owner === match?.player ? match?.opponent : match?.player)?.lanes || [])]; if (card.id === 'academy-diamond' && fieldLanes.some((unit) => ['academy-topaz','wb-topaz-diamond'].includes(unit?.id))) return 0; if (card.id === 'academy-topaz' && fieldLanes.some((unit) => ['academy-diamond','wb-topaz-diamond'].includes(unit?.id))) return 0; return Math.max(0, card.cost - (Strip.bodyLane(owner,card) >= 0 ? 1 : 0)); }
 function canSummonCard(owner, card, replacing = null) { return Strip.available(owner,card,replacing) && ( card?.id !== 'vishnu' || Boolean(owner?.lanes.some((unit) => unit?.name === 'Peppermint'))); }
 function queueDrawAnimation(owner, card) { if(match.simulating)return; if(owner&&card)window.drawSwish?.(); if(owner&&card) pendingDrawAnimations.push({side:owner===match.player?'player':'opponent',instance:card.instance}); }
 function drawCard(player, count = 1) {
@@ -2088,7 +2095,7 @@ function resolveActivateAction(owner, actionInstance) {
   else if (action?.id === 'ip-ride-the-wave' && match.energy >= action.cost) {
     if (owner.isAI) {
       const plan = findAiBestMove(owner, { adjacentOnly: true });
-      if (!plan) { announceEffect('The rival held Ride the Wave because no adjacent move would improve its formation.'); return; }
+      if (!plan) return;
       if (!moveWinterCard(owner, plan.from, plan.to)) return;
       owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); match.energy -= action.cost; render(); announceEffect(`The rival rode the wave to move ${plan.card.name} into a stronger lane.`); return;
     }
@@ -2325,6 +2332,8 @@ function destroyUnit(owner, laneIndex, inBattle = false, destroyedBy = null) {
   delete card.poisonTurns;
   delete card.pin; delete card.pinned;
   if(HeroCity.destroyed(owner,card,laneIndex,inBattle,destroyedBy)) return card;
+  if(typeof FairyHunt!=='undefined')FairyHunt.destroyed(card,owner,inBattle);
+  delete card.concealed;
   const galactaSaves = inBattle && card.id !== 'ww-galacta' && card.title === 'Wild West' && card.cost <= 3 && owner.lanes.some((unit) => unit?.id === 'ww-galacta');
   const zombyReturns = card.id === 'zomby';
   owner.lanes[laneIndex] = Strip.detach(owner,card);
@@ -2518,7 +2527,7 @@ function resolveActivateChristmasMall(owner) {
   const choices = christmasMallSwapChoices(owner);
   chooseEffect(owner, 'Christmas Mall: switch partners', 'Swap two of your fighters. At least one must be Glacial.', choices, (key) => { if (match.fieldCard !== field) return; const [first, second] = key.split(':'); field.usedTurnKeys ||= []; field.usedTurnKeys.push(turnKey); swapChristmasMallFighters(sideKey === 'p' ? match.player : match.opponent, Number(first), Number(second)); });
 }
-function addPermanentAttack(card, amount, source) { if(card.tentacles)return; card.attackBonus = (card.attackBonus || 0) + amount; card.attackBonusModifiers = [...(card.attackBonusModifiers || []), { amount, source }]; card.attackBonusSources = [...(card.attackBonusSources || []), source]; }
+function addPermanentAttack(card, amount, source) { if(amount<0&&card.hearno)return; if(card.tentacles)return; card.attackBonus = (card.attackBonus || 0) + amount; card.attackBonusModifiers = [...(card.attackBonusModifiers || []), { amount, source }]; card.attackBonusSources = [...(card.attackBonusSources || []), source]; }
 function clearTemporaryAttackModifiers(owner) {
   owner.lanes.forEach((card) => {
     if (!card?.attackBonusModifiers?.some((modifier) => modifier.expiresTurn && modifier.expiresTurn <= match.turn)) return;
@@ -2614,6 +2623,10 @@ function resolveTriggerOnSummon(card, owner, laneIndex, decision) {
   logBattleEvent(`${battleSideName(owner)} summoned ${card.name}.`, owner === match.player ? 'player' : 'enemy');
   HeroCity.summon(card,owner,opponent,laneIndex,decision!=="pass");
   if(owner.lanes[laneIndex]!==card)return;
+  if(typeof FairyHunt!=='undefined'){
+    if(FairyHunt.muted(owner,laneIndex))return;
+    FairyHunt.summon(card,owner,laneIndex);
+  }
   resolveSewerSummon(card, owner, opponent);
   const fxKeys = { aemi:'aemi',runny:'runny',berry:'berry',frosty:'frosty',den:'den',ryota:'ryota',gummy:'gummy',dharma:'healer','zodiac-guardian-ryota':'ryota','academy-fritz':'summoner','ww-academy-fritz':'summoner','academy-lynda':'trickster','ww-academy-lynda':'trickster','lt-fritz':'summoner','lt-raterrot':'summoner','lt-boxy':'enchanter','lt-clapster':'shooter','lt-scribble':'summoner','lt-melodoll':'healer','vishnu':'shooter' };
   if (['aemi','runny','berry','frosty','den','ryota','gummy','brewy','dharma','zodiac-guardian-ryota','academy-fritz','ww-academy-fritz','academy-lynda','ww-academy-lynda','ww-brian','ww-academy-brian','ww-zodiac-muddy-pig','zodiac-valkyrie-chicken','ip-zodiac-aqua-kentaur','ip-zodiac-psycho-chicken','wb-zodiac-cloud-goat','ww-fritz','ww-wild-ox','ww-bandito','ww-sangrizo','ip-natsuki','ip-pinebeak','lt-scribble','lt-fritz','lt-raterrot','lt-boxy','lt-teddy','lt-broomy','lt-melodoll','lt-clapster','vishnu'].includes(card.id)) logBattleEvent(`${battleSideName(owner)} activated ${card.name}'s effect.`, owner === match.player ? 'player' : 'enemy');
@@ -3023,6 +3036,18 @@ function battle(attacker, index, from, target = { type: 'lane', index }, forced=
   }
   const targetLane = target.type === 'lane' ? target.index : -1;
   const possibleTarget = targetLane >= 0 ? defender.lanes[targetLane] : null;
+  if(possibleTarget)delete possibleTarget.concealed;
+  if(!forced&&possibleTarget?.id==='fh-9'&&!possibleTarget.tentacles&&!FairyHunt.muted(defender,targetLane)&&defender.lanes.some(x=>!x)){
+    const dest=defender.lanes.indexOf(null);
+    const evade=j=>{if(j>=0&&defender.lanes[targetLane]===possibleTarget&&!defender.lanes[j]){
+      defender.lanes[j]=possibleTarget;defender.lanes[targetLane]=null;
+      attacker.attacked=true;attacker.attacking=false;attacker.attacksThisTurn=(attacker.attacksThisTurn||0)+1;
+      showCombatCue(possibleTarget,defender,j);render();
+    }else battle(attacker,index,from,target,true)};
+    if(defender.isAI)evade(dest);
+    else chooseEffect(defender,possibleTarget.name,possibleTarget.ability,[...defender.lanes.flatMap((x,j)=>x?[]:[{value:j,label:battleZoneLabel(j)}]),{value:-1,label:'Pass'}],evade);
+    return;
+  }
   const natsukiProtected = possibleTarget?.protectedBy && defender.lanes.some((unit) => unit?.instance === possibleTarget.protectedBy);
   const islandProtected = match.fieldCard?.id === 'ip-field' && possibleTarget?.title === 'Island Paradise' && !possibleTarget?.ignoresIslandField;
   const opposing = natsukiProtected || islandProtected ? null : possibleTarget;
@@ -3303,6 +3328,7 @@ async function rivalTurn(actor=match.opponent) {
   const canContinue = () => currentRivalAnimations() === queue && !match.over;
   const step = async (action,preview) => {
     if (!canContinue()) return false;
+    if(preview?.type==='Action' && (preview.cost>match.energy || !handActionAvailable(preview,actor))) return true;
     if(preview?.type==='Action' && !match.simulating)await window.actionFlash?.(preview);
     if(!canContinue())return false;
     action();
@@ -3323,6 +3349,7 @@ async function rivalTurn(actor=match.opponent) {
   if (!await step(() => runNpcRepositioning(actor))) return;
   actor.aiReplacementPlan=null;
   let summoned = null; let summonedLane = -1;
+  actor.lanes.forEach((c,i)=>{if(c?.id==='fh-14')FairyHunt.cain(actor,i)});
   const paired = actor.hand.find(c=>c.cityEffect ? HeroCity.play(actor,c,true) : c.actionKey ? ActionPack.play(actor,c,true) : c.pair && Strip.action(actor,c,true));
   if (paired && !await step(()=>activateAction(actor,paired.instance),paired)) return;
   const toyStore = actor.hand.find((card) => card.id === 'toy-store' && card.cost <= match.energy);
@@ -3342,7 +3369,7 @@ async function rivalTurn(actor=match.opponent) {
     if (!await step(() => activateAction(owner, action.instance),action)) return;
   }
   const rideWave = actor.hand.find((card) => card.id === 'ip-ride-the-wave' && card.cost <= match.energy);
-  if (rideWave && !await step(() => activateAction(actor, rideWave.instance),rideWave)) return;
+  if (rideWave && findAiBestMove(actor,{adjacentOnly:true}) && !await step(() => activateAction(actor, rideWave.instance),rideWave)) return;
   if (!await step(() => activateAiSageape(actor))) return;
   const cooking = actor.hand.find((card) => card.id === 'cooking' && card.cost <= match.energy && actor.destroyed.some((held) => Strip.recovery(actor,held)));
   if (cooking && !await step(() => useCooking(actor, cooking.instance),cooking)) return;
@@ -3733,6 +3760,7 @@ let attackDragCandidate = null;
 let activeAttackDrag = null;
 let suppressHandClickUntil = 0;
 function activateCardAbilityById(ability,index) {
+  if(ability==='fh-14')return FairyHunt.cain(match.player,index);
   if (ability === 'ww-medusa') activateMedusa(match.player,index);
   else if (ability === 'ww-blake') activateBlake(match.player,index);
   else if (ability === 'ip-croaktail') activateCroaktail(match.player,index);
@@ -3983,6 +4011,7 @@ document.querySelectorAll('[data-battle-mode]').forEach((button) => button.addEv
 // Vertical measurements are fractions of the source image height.
 // Visible height, bottom padding, horizontal inset, head height (excluding hair and headgear).
 const versusStanceFrames = new Map([
+  ...fairyLibrary.filter(c=>['Fighter','Transformation'].includes(c.type)).map(c=>[c.id,[1,0,0,.151]]),
   ['hc-academy-alex', [1, 0, 0, 0.14]],
   ['hc-academy-jet', [1, 0, 0, 0.15]],
   ['hc-alex', [1, 0, 0, 0.165]],

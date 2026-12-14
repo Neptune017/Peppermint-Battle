@@ -1,5 +1,19 @@
 (()=>{
 const el=id=>document.getElementById(id), delay=ms=>new Promise(r=>setTimeout(r,ms));
+window.tearFoil=()=>{
+ try{
+ const ctx=soundContext??=new AudioContext(),src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+ const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.46),ctx.sampleRate),data=buffer.getChannelData(0);
+ let grit=1;
+ for(let i=0;i<data.length;i++){
+   if(i%311===0)grit=Math.random()**2;
+   const t=i/data.length;
+   data[i]=(Math.random()*2-1)*(.12+grit)*Math.sin(Math.PI*t)**.55;
+ }
+ src.buffer=buffer; f.type='highpass'; f.frequency.value=1700;g.gain.value=.45;
+ src.connect(f).connect(g).connect(ctx.destination);src.start();
+ }catch{}
+};
 let drawAt=0;
 window.drawSwish=()=>{
  try{
@@ -101,7 +115,7 @@ function setup(stage=0){
  }
  function vs(mode){
  selectedBattleMode=mode;
- if(tournament&&!decks.includes(selectedPlayerDeck))selectedPlayerDeck='academy';
+ if(tournament&&selectedPlayerDeck!=='fun'&&!decks.includes(selectedPlayerDeck))selectedPlayerDeck='academy';
  showVersus();
  }
  rules.slice(0,Strip.enabled()?4:2).forEach(rule=>option(rule[0],rule[1],()=>vs(rule[custom?3:2])));
@@ -130,7 +144,7 @@ window.setupVS=()=>{
  if(own&&b.collectionOnly)continue;
  if(!own&&tournament){el('versus-rival-name').textContent='Tournament';label.textContent='7 rivals • Random draw';continue}
  const picker=document.createElement('select');picker.className='vs-choice';picker.setAttribute('aria-label',side+' deck');
- for(const id of tournament?decks:[...decks,'fun'])picker.add(new Option(deckNames[id],id));
+ for(const id of own?[...decks,'fun']:decks)picker.add(new Option(deckNames[id],id));
  picker.value=own?b.playerDeckId:b.opponentDeckId;
  label.after(picker);label.classList.add('hidden');
  picker.onchange=()=>{
@@ -149,8 +163,8 @@ window.startCup=(b,saved)=>{
  cup={b,saved,round:0,index:0,rounds:[],last:''};
  const id=saved?'collection':b.playerDeckId;
  const roster=newPlayer(false,b.playerDeckId,saved,false,b.formationMode,b.strip);
- const fighters=[...roster.hand,...roster.deck,...roster.life.middle,roster.life.main].filter(c=>c&&isFighterCard(c)&&(!b.strip||!Strip.childAvatar(c)));
- b.playerAvatar=shuffleDeck(fighters)[0]||b.playerAvatar||profileResultCharacter('peppermint');
+ b.playerAvatar=ownedProfileAvatar(window.peppermintCurrentUser)||b.playerAvatar||profileResultCharacter('peppermint');
+ b.cupName=playerProfileName(window.peppermintCurrentUser)||'YOU';
  // A saved deck may also be a copy of one of the preset lists.
  const signature=s=>[...s.hand,...s.deck,...s.life.middle,s.life.main].filter(Boolean).map(c=>c.id).sort().join('|');
  const eligible=decks.filter(d=>d!==id&&(!saved||signature(deal(d))!==signature(roster)));
@@ -159,7 +173,7 @@ window.startCup=(b,saved)=>{
  const avatar=pool.find(c=>c.id===team.avatar?.id)||shuffleDeck(pool)[0]||team.avatar;
  return {id,name:avatar.name,avatar};
  });
- entrants.push({id,human:true,name:b.playerAvatar.name,avatar:b.playerAvatar||profileResultCharacter('peppermint')});
+ entrants.push({id,human:true,name:b.cupName,avatar:b.playerAvatar||profileResultCharacter('peppermint')});
  cup.rounds.push(shuffleDeck(entrants),Array(4).fill(null),[null,null],[null]);
  showTree();return true;
 };
@@ -200,7 +214,7 @@ function showTree(){
  const label=el('versus-'+side+'-deck-name');
  label.textContent=p.name;label.classList.add('hidden');
  }
- el('versus-player-name').textContent=cup.b.playerAvatar.name;
+ el('versus-player-name').textContent=cup.b.cupName;
  el('versus-player-character').textContent='YOU';
  el('versus-rival-name').textContent=rival.name;
  versusStart.innerHTML=startLabel;

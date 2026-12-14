@@ -17,17 +17,47 @@
     const file=cityEffectFile(c,kind);
     return `<article><button class="news-fx" aria-label="Replay ${display(c)} ${kind}" data-sheet="${file}"></button><h4>${display(c)}</h4><b>${kind==='strike'?'Attack':'Effect'}</b></article>`;
   }
-  let observer;
+  let observer, historyOpen=false;
+  function fairyNews(){
+    const hu=localStorage.getItem('peppermint-battle-language')==='hu';
+    const tr=(en,magyar)=>hu?magyar:en;
+    const cards=fairyCards.filter(Strip.visible);
+    const fighters=cards.filter(c=>['Fighter','Transformation'].includes(c.type));
+    const cain=Strip.visible({stripOnly:true,gender:'male'})?
+      '<div class="news-strip">'+group('Cain · Body',img('assets/strip/body/cain-sharp.webp?v=15','Cain'))+
+      (Strip.showLoss()?group(tr('Cain · Strip loss','Cain · Vereség vetkőzős módban'),img('assets/strip/loss/cain-sharp.webp?v=15','Cain')):'')+'</div>':'';
+    return `<header>${img('assets/deck-logos/fairy-hunt.webp','Fairy Hunt')}${img('assets/booster-packs/fairy-hunt.webp','Fairy Hunt')}</header>
+    <h2>Fairy Hunt</h2><b>${tr('14 December 2026','2026. december 14.')}</b>
+    <p>${tr('Try Fairy Hunt on either side of a trial battle. Your rival starts with their avatar’s card in hand. Find the new booster on the main menu and visit the fairy forest in the Card Shop.','A próbacsatában mindkét oldalra választhatod a Fairy Hunt paklit. Ellenfeled az avatárjához tartozó lappal a kezében kezd. A főmenüben megtalálod az új csomagot, a kártyaboltban pedig a tündérerdő fogad.')}</p>
+    <h3>${tr('Decks and tournaments','Paklik és bajnokságok')}</h3>
+    <p>${tr('Tournaments now use your profile name and avatar. Only players can pick the Fun Deck, with one of each eligible card. Both Wardrobe Malfunction variants share a copy limit.','A bajnokságban a profilod neve és avatárja jelenik meg. A Fun Deck minden elérhető lapból egyet tartalmaz, és csak játékos választhatja. A Ruhabaleset két változatára közös példányszámkorlát vonatkozik.')}</p>
+    <h3>${tr('Battle fixes and sound','Csatajavítások és hangok')}</h3>
+    <p>${tr('Ryota can attack Main Life when the opposing lane and its Life Zone are empty. Wrestling now updates the field immediately. The AI skips unusable actions such as Ride the Wave. Listen for the wrapper tearing and each card sliding out.','Ryota közvetlenül támadhatja a fő életkártyát, ha a szemközti sáv és a hozzá tartozó életzóna üres. Birkózás után azonnal frissül a pálya. A gép kihagyja az éppen nem használható akciókat, például a Ride the Wave lapot. Csomagbontáskor hallhatod a fólia szakadását és minden lap kicsúszását.')}</p>
+    <h2 id="news-poses">${tr('Avatars and poses','Avatárok és pózok')}</h2>
+    <p>${tr('Updated Topaz’s face, Magnus’s build and earring, and Zodiac Guardian Natsuki’s raised hand.','Megújult Topaz arca, Magnus testalkata és fülbevalója, valamint Zodiákus őrző Natsuki felemelt keze.')}</p>`+
+    fighters.map(c=>'<h3>'+display(c)+'</h3><div class="news-row">'+['avatar-headshots/'+c.id,'versus-characters/'+c.id,'result-characters/'+c.id+'-victory','result-characters/'+c.id+'-loss'].map(p=>img('assets/'+p+'.webp?v=14b',display(c))).join('')+'</div>').join('')+
+    cain+'<h2 id="news-cards">'+tr('Card gallery','Kártyagaléria')+'</h2>'+group('Fairy Hunt',cards.map(card).join(''))+
+    '<h2 id="news-effects">'+tr('Attacks and effects','Támadások és hatások')+'</h2>'+group('Fairy Hunt',cards.map(c=>(c.type==='Action'?'':fx(c,'strike'))+fx(c,'skill')).join(''));
+  }
   function renderNews(){
     observer?.disconnect();
     const fighters=heroLibrary.filter(c=>['Fighter','Transformation'].includes(c.type));
     const cards=cityCards.filter(Strip.visible);
-    body.innerHTML=`<header>${img('assets/deck-logos/hero-city.webp','Hero City')}${img('assets/booster-packs/hero-city.webp','Hero City booster')}</header>
-      <h2>Tournament • Eight decks, one champion</h2>
-      <p>Choose Custom or Prebuilt, then Tournament. Pick Standard, Formation, Strip or Formation + Strip. Choose your deck on the VS screen. Follow the bracket, spectate the other matches or skip ahead. Sign in to earn battle rewards and 500 extra Diamonds for winning the final.</p>
+    const hu=localStorage.getItem('peppermint-battle-language')==='hu';
+    const switcher='<button data-news-history>'+(historyOpen?'← Fairy Hunt':(hu?'Előzmények':'History')+' · Hero City & Tournament')+'</button>';
+    body.innerHTML=switcher+(historyOpen?heroNews():fairyNews());
+    function heroNews(){
+    return `<header>${img('assets/deck-logos/hero-city.webp','Hero City')}${img('assets/booster-packs/hero-city.webp','Hero City booster')}</header>
+      <h2>Hero City &amp; Tournament Mode</h2><b>13 December 2026 · Patch notes</b>
+      <h2>Tournament Mode</h2>
+      <p>Eight decks enter the bracket. Win the quarterfinal, semifinal and final to become champion. Sign in before you start to earn rewards for your battles and an extra <strong>500 Diamonds</strong> for winning the tournament.</p>
+      <p>Choose Custom or Prebuilt, then Tournament. Pick ${Strip.enabled()?'Standard, Formation, Strip or Formation + Strip':'Standard or Formation'}, then select your deck on the VS screen.</p>
+      <p>Each tournament draws seven different rival decks and shuffles all eight starting positions. You play under your profile name and avatar. Rivals keep their Fighter avatars throughout the tournament. Follow the characters by name as the winners advance through the bracket.</p>
+      <p>Choose <strong>Spectate</strong> to watch two AI rivals play on the full battlefield with card animations and effects. Choose <strong>Skip match</strong> to simulate the battle in the background. You can also use <strong>Skip to result</strong> while watching.</p>
+      <h2>Battle and card updates</h2>
       <p>Four-Mana Fighters are now Super Rare. All Action Pack cards are Rare. Five Onsen cards have left Island Paradise. Hero City includes Avatar Gem, Brody is a Brawler, Thief Raccoon immediately shows the stolen card in your hand and Champion’s Celebration counts Life cards.</p>
       <p>Rival Actions appear before their effects. Listen for each draw and watch for the new Strip only label. Chase and Alex have updated poses.</p>
-      <h2>Hero City enters the ring</h2><b>13 December 2026 · Patch notes</b>
+      <h2>Hero City enters the ring</h2>
       <p>Try Hero City on either side of a trial match. Your rival starts with a randomly chosen Fighter from the deck and the matching card in hand. Beat Hero City in a standard trial to unlock its booster in the Card Shop.</p>
       <p>The set includes 27 distinct cards, including two Zodiac Guardians. The trial deck runs two copies of Rugby Dog and an Avatar Gem for transformations. The arena also appears in the shop. On this field, your cards must attack each turn to survive, unless you just summoned them.</p>
       <p>Island Paradise, Winter Ball and Toxic Sewer gain six cards between them. Planting and Locker Room have new illustrations. Open any image for a closer look.</p>
@@ -39,6 +69,7 @@
       group('Updated illustrations',allCardCatalog().filter(c=>['locker-room','ww-planting'].includes(c.id)&&Strip.visible(c)).map(card).join(''))+
       '<h2 id="news-effects">Attacks & effects</h2><p>Each animation uses 20 raster frames with detailed props, impact lighting and particle trails. Select a preview to replay it.</p>'+
       group('Hero City and other deck additions',cards.map(c=>(c.type==='Action'?'':fx(c,'strike'))+fx(c,'skill')).join(''));
+    }
     observer=new IntersectionObserver(entries=>entries.forEach(({target:t,isIntersecting})=>{
       if(isIntersecting){t.style.backgroundImage='url("'+t.dataset.sheet+'")';t.classList.add('running');}
       else t.classList.remove('running');
@@ -46,6 +77,7 @@
     body.querySelectorAll('.news-fx').forEach(t=>observer.observe(t));
   }
   panel.addEventListener('click',e=>{
+    if(e.target.closest('[data-news-history]')){historyOpen=!historyOpen;renderNews();panel.scrollTop=0;return;}
     if(e.target.closest('[data-news-close]'))panel.close();
     const nav=e.target.closest('[data-news-jump]');
     if(nav)panel.querySelector('#news-'+nav.dataset.newsJump)?.scrollIntoView();
@@ -54,7 +86,7 @@
   });
   panel.addEventListener('close',()=>{observer?.disconnect();body.replaceChildren();});
   document.getElementById('menu-news').addEventListener('click',()=>{
-    renderNews();panel.showModal();panel.scrollTop=0;
+    historyOpen=false;renderNews();panel.showModal();panel.scrollTop=0;
   });
   window.addEventListener('peppermint-auth-state',()=>{if(panel.open)renderNews();});
 })();

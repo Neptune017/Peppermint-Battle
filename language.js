@@ -866,6 +866,12 @@
   }
   function translate(value) {
     const trimmed=value.trim();
+    if(language==='hu'&&typeof updateHu!=='undefined'){
+      if(Object.hasOwn(updateHu,trimmed))return value.replace(trimmed,updateHu[trimmed]);
+      const round=trimmed.match(/^(.+) (advanced|wins the tournament!)$/);
+      if(round)return round[1]+(round[2]==='advanced'?' továbbjutott':' megnyerte a bajnokságot!');
+      if(trimmed.startsWith('TOURNAMENT · '))return 'BAJNOKSÁG · '+trimmed.slice(13).replace('STANDARD','NORMÁL').replace('FORMATION','FORMÁCIÓ').replace('STRIP','VETKŐZŐS');
+    }
     if(language==='hu'){const history=translateHistoryLine(trimmed);if(history!==null)return value.replace(trimmed,history);}
     if (glossary.has(trimmed)) return value.replace(trimmed,language==='hu'?reviseHungarian(glossary.get(trimmed)):glossary.get(trimmed));
     if(language==='hu'){const dynamic=translateDynamic(trimmed);if(dynamic!==null)return value.replace(trimmed,dynamic);}
