@@ -1,4 +1,4 @@
-const cityEffectFile=(card,kind)=>'assets/effects/'+(card.id.startsWith('mm-')?'museum/':card.id.startsWith('fh-')?'fairy-hunt/':'hero-city/')+card.id+'-'+kind+'.webp?v=mm34';
+const cityEffectFile=(card,kind)=>'assets/effects/'+(card.id.startsWith('mm-')?'museum/':card.id.startsWith('fh-')?'fairy-hunt/':'hero-city/')+card.id+'-'+kind+'.webp?v='+(card.id==='mm-21'?'wade35':'mm34');
 if(window.peppermintCombatFrameSheetManifest){
   const recipes={...window.peppermintCombatRecipes};
   for(const c of [...museumCards,...cityCards,...(typeof fairyCards==='undefined'?[]:fairyCards)]){
