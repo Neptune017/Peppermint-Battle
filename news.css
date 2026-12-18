@@ -26,3 +26,8 @@
 @media(max-width:650px){#news-panel nav{gap:4px}#news-panel nav strong{font-size:11px}#news-panel button{font-size:12px;padding:8px 6px}#news-panel .news-row{grid-template-columns:1fr 1fr}#news-panel .news-row img{height:40vw}}
 
 #strip-loss-option[hidden]{display:none!important}
+
+#news-panel[data-edition="museum"] header{background:linear-gradient(110deg,#091436b0,#2c163135),url(assets/backgrounds/field-museum.webp) center/cover}
+#news-panel[data-edition="hero"] header{background-image:linear-gradient(110deg,#091436b0,#2c163135),url(assets/backgrounds/field-hero-city.webp)}
+#news-panel .edition-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+#news-panel .edition-tabs button[aria-pressed=true]{color:#ffe49d;border-color:#ffc364;background:#61462a}

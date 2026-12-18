@@ -216,6 +216,7 @@ const toxicSewerLibrary = [
   { ...cardLibrary.find((card) => card.id === 'avatar-gem'), deckCopies: 1 },
 ];
 const fairyLibrary=typeof fairyCards==='undefined'?[]:fairyCards;
+const museumDeck=[...museumCards,cardLibrary.find(c=>c.id==='avatar-gem')];
 const fairyDeck=[...fairyLibrary,cardLibrary.find(c=>c.id==='avatar-gem')];
 const heroLibrary = cityCards.filter(c=>c.id.startsWith('hc-'));
 const heroDeck=[...heroLibrary,cardLibrary.find(c=>c.id==='avatar-gem')];
@@ -230,16 +231,16 @@ for(const card of [...cardLibrary,...islandParadiseLibrary,...wildWestLibrary,..
     Object.defineProperty(card,'art',{enumerable:true,get(){return window.peppermintCurrentUser?.cardGender==='female'?card.altArt:original;}});
   }
 }
-const deckNames = { 'fairy-hunt':'Fairy Hunt', 'hero-city':'Hero City', academy: 'Academy', 'wild-west': 'Wild West', 'island-paradise': 'Island Paradise', 'living-toy': 'Living Toy', 'winter-ball': 'Winter Ball', valhalla: 'Valhalla', 'toxic-sewer': 'Toxic Sewer', fun: 'Fun Deck', mixed: 'Mixed', collection: 'My Collection' };
+const deckNames = { museum:'Museum of Memories', 'fairy-hunt':'Fairy Hunt', 'hero-city':'Hero City', academy: 'Academy', 'wild-west': 'Wild West', 'island-paradise': 'Island Paradise', 'living-toy': 'Living Toy', 'winter-ball': 'Winter Ball', valhalla: 'Valhalla', 'toxic-sewer': 'Toxic Sewer', fun: 'Fun Deck', mixed: 'Mixed', collection: 'My Collection' };
 const isSewerAvatar = (id) => id === 'academy-ryuu' || id.startsWith('ts-');
 const aemiArtworkIds = new Set(['aemi', 'ts-aemi', 'ts-zodiac-aemi']);
 const profileAvatarId = (id) => id === 'ww-academy-fritz' ? 'academy-fritz' : id;
 window.peppermintProfileAvatarId = profileAvatarId;
-const avatarPortrait = (id) => `assets/avatar-headshots/${profileAvatarId(id)}.webp?v=${id.startsWith('hc-') ? 'city7' : profileAvatarId(id) === 'ww-wade' ? '20261213-wade' : ['academy-dimitri', 'wb-dimitri', 'wb-zodiac-dimitri'].includes(profileAvatarId(id)) ? '20261130-dimitri-tattoo' : profileAvatarId(id) === 'peppermint' ? '20261129-peppermint-face' : profileAvatarId(id) === 'academy-fritz' ? '20261127-fritz-familiar' : aemiArtworkIds.has(id) ? '20261127-aemi-details' : '20261127-square-portraits'}`;
+const avatarPortrait = (id) => `assets/avatar-headshots/${profileAvatarId(id)}.webp?v=${id.startsWith('mm-') ? 'mm33' : id.startsWith('hc-') ? 'city7' : profileAvatarId(id) === 'ww-wade' ? '20261213-wade' : ['academy-dimitri', 'wb-dimitri', 'wb-zodiac-dimitri'].includes(profileAvatarId(id)) ? '20261130-dimitri-tattoo' : profileAvatarId(id) === 'peppermint' ? '20261129-peppermint-face' : profileAvatarId(id) === 'academy-fritz' ? '20261127-fritz-familiar' : aemiArtworkIds.has(id) ? '20261127-aemi-details' : '20261127-square-portraits'}`;
 const isFighterCard = (card) => (card.type || 'Fighter') === 'Fighter' && Boolean(card.role) && displayedCardType(card) === 'Fighter';
 const avatarLabel = (card) => `${card.title ? card.title + ' ' : ''}${card.name}`;
 const playerProfileName = (user) => user?.nickname || user?.email?.split('@')[0] || '';
-function allCardCatalog() { return [...new Map([...Strip.actions,...ActionPack.cards, ...fairyLibrary, ...heroLibrary, ...toxicSewerLibrary, ...cardLibrary, ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary].map((card) => [card.id, card])).values()]; }
+function allCardCatalog() { return [...new Map([...Strip.actions,...ActionPack.cards, ...museumCards, ...fairyLibrary, ...heroLibrary, ...toxicSewerLibrary, ...cardLibrary, ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary].map((card) => [card.id, card])).values()]; }
 window.peppermintFighterAvatars = () => allCardCatalog()
   .filter((card) => profileAvatarId(card.id) === card.id && (card.title === 'Zodiac Guardian' || isFighterCard(card)))
   .map(({ id, name, title }) => ({ id, name, title, art: avatarPortrait(id) }));
@@ -278,6 +279,7 @@ window.addEventListener('peppermint-auth-state', (event) => window.peppermintSyn
 document.addEventListener('DOMContentLoaded', () => window.peppermintSyncPlayerIdentity());
 window.addEventListener('peppermint-collection-change', () => window.peppermintSyncPlayerIdentity());
 function transformationsForDeck(deckId) {
+  if(deckId==='museum') return museumCards.filter(c=>c.type==='Transformation');
   if (deckId === 'fairy-hunt') return fairyLibrary.filter(c=>c.type==='Transformation');
   if (deckId === 'hero-city') return heroLibrary.filter(c=>c.type==='Transformation');
   if (deckId === 'toxic-sewer') return toxicSewerLibrary.filter((card) => card.type === 'Transformation');
@@ -490,7 +492,7 @@ function matchesTransformation(fighter, transformation) {
   if (!fighter) return false;
   return fighter.name === transformation.name || (['wb-topaz-diamond','body-wb-topaz-diamond'].includes(fighter.id) && transformation.id === 'wb-zodiac-topaz');
 }
-const rivalZodiacFighters = Object.freeze({ 'fh-20':'fh-0','fh-21':'fh-1',
+const rivalZodiacFighters = Object.freeze({ 'mm-0':'mm-15','mm-1':'mm-18','fh-20':'fh-0','fh-21':'fh-1',
   'zodiac-guardian-rick': 'ww-rick',
   'ww-zodiac-guardian-brian': 'ww-brian',
   'ip-coyote-zodiac': 'ip-coyote',
@@ -517,7 +519,7 @@ function draftRivalAvatar(deck, transformations, strip = false) {
 }
 
 function newPlayer(isAI, deckId, savedDeck = null, randomizeAvatar = false, formationMode = false, strip = false) {
-  const sourceCards = ['fun', 'mixed'].includes(deckId) ? allCardCatalog() : deckId === 'wild-west' ? wildWestLibrary : deckId === 'island-paradise' ? islandParadiseLibrary : deckId === 'living-toy' ? livingToyLibrary : deckId === 'winter-ball' ? winterBallLibrary : deckId === 'valhalla' ? valhallaLibrary : deckId === 'fairy-hunt' ? fairyDeck : deckId === 'hero-city' ? heroDeck : deckId === 'toxic-sewer' ? toxicSewerLibrary : cardLibrary.filter((card) => !['locker-room', 'zodiac-egg'].includes(card.id));
+  const sourceCards = ['fun', 'mixed'].includes(deckId) ? allCardCatalog() : deckId === 'wild-west' ? wildWestLibrary : deckId === 'island-paradise' ? islandParadiseLibrary : deckId === 'living-toy' ? livingToyLibrary : deckId === 'winter-ball' ? winterBallLibrary : deckId === 'valhalla' ? valhallaLibrary : deckId === 'museum' ? museumDeck : deckId === 'fairy-hunt' ? fairyDeck : deckId === 'hero-city' ? heroDeck : deckId === 'toxic-sewer' ? toxicSewerLibrary : cardLibrary.filter((card) => !['locker-room', 'zodiac-egg'].includes(card.id));
   const baseCards = sourceCards.filter((card) => card.type !== 'Transformation' && (!Strip.exclusive(card) || strip && Strip.visible(card)));
   let deckPool;
   if (savedDeck) {
@@ -732,7 +734,7 @@ function showDeckSelect() {
   document.getElementById('deck-select-dialog').showModal();
 }
 function escapeHTML(value = '') { return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
-function displayedCardType(card) { return ['academy-grounds', 'toy-store', 'ip-field', 'christmas-mall', 'cactus-creek', 'valhalla-bar', 'ts-field', 'fh-2', 'hc-field'].includes(card.id) ? 'Field' : card.type || 'Fighter'; }
+function displayedCardType(card) { return ['academy-grounds', 'toy-store', 'ip-field', 'christmas-mall', 'cactus-creek', 'valhalla-bar', 'ts-field', 'mm-24', 'fh-2', 'hc-field'].includes(card.id) ? 'Field' : card.type || 'Fighter'; }
 // Cards in a Battle Zone are battle cards regardless of their printed subtype.
 // Treat the zones as the source of truth so Creature/Fighter and older cards
 // without a type field all remain valid targets for Battle Card effects.
@@ -760,6 +762,7 @@ function renderCardLibrary(deckId = cardLibraryState.deck) {
   cardLibraryState.deck = deckId;
   const unique = (cards) => [...new Map(cards.map((card) => [`${card.title}|${card.name}|${card.gender || ''}`, card])).values()];
   const deckSources = { academy: cardLibrary.filter((card) => card.type !== 'Transformation' && !['locker-room', 'zodiac-egg'].includes(card.id)), 'wild-west': wildWestLibrary.filter((card) => card.type !== 'Transformation'), 'island-paradise': islandParadiseLibrary.filter((card) => card.type !== 'Transformation'), 'living-toy': livingToyLibrary.filter((card) => card.type !== 'Transformation'), 'winter-ball': winterBallLibrary.filter((card) => card.type !== 'Transformation'), valhalla: valhallaLibrary.filter((card) => card.type !== 'Transformation') };
+  deckSources.museum=museumDeck.filter(c=>c.type!=='Transformation');
   deckSources['fairy-hunt']=fairyDeck.filter(c=>c.type!=='Transformation');
   deckSources['hero-city'] = heroDeck.filter(c=>c.type!=='Transformation');
   deckSources['action-pack'] = ActionPack.cards;
@@ -787,8 +790,8 @@ function renderCardLibrary(deckId = cardLibraryState.deck) {
   const transforms = sortCards(filterCards(transformSource));
   const heading = deckId === 'action-pack' ? 'ACTION PACK' : deckId === 'all' ? 'ALL DECKS' : escapeHTML(deckNames[deckId] || 'Academy');
   const section = (title, cards) => '<section class="library-section"><div class="library-section-heading"><h3>' + title + '</h3><span>' + cards.length + ' cards</span></div>' + (cards.length ? '<div class="library-card-grid">' + cards.map(libraryCardMarkup).join('') + '</div>' : '<p class="library-empty">No cards match these filters.</p>') + '</section>';
-  const ascendanceDecks = ['academy','wild-west','island-paradise','living-toy','winter-ball','valhalla','toxic-sewer','hero-city','fairy-hunt'];
-  const ascendanceGroups = deckId === 'action-pack' ? [] : (deckId === 'all' || deckId === 'fun') ? ascendanceDecks.map((key) => ({ name: deckNames[key], cards: sortCards(filterCards(transformationsForDeck(key))) })) : [{ name: deckNames[deckId] || 'Academy', cards: ['toxic-sewer','fairy-hunt'].includes(deckId) ? sortCards(filterCards(transformationsForDeck(deckId))) : transforms }];
+  const ascendanceDecks = ['academy','wild-west','island-paradise','living-toy','winter-ball','valhalla','toxic-sewer','hero-city','fairy-hunt','museum'];
+  const ascendanceGroups = deckId === 'action-pack' ? [] : (deckId === 'all' || deckId === 'fun') ? ascendanceDecks.map((key) => ({ name: deckNames[key], cards: sortCards(filterCards(transformationsForDeck(key))) })) : [{ name: deckNames[deckId] || 'Academy', cards: ['toxic-sewer','fairy-hunt','museum'].includes(deckId) ? sortCards(filterCards(transformationsForDeck(deckId))) : transforms }];
   const content = document.getElementById('card-library-content');
   content.innerHTML = '<div class="library-filters"><label>ELEMENT<select data-library-filter="element">' + options(elements, cardLibraryState.element, 'All elements') + '</select></label><label>CLASS<select data-library-filter="role">' + options(roles, cardLibraryState.role, 'All classes') + '</select></label><label>TYPE<select data-library-filter="type">' + options(types, cardLibraryState.type, 'All types') + '</select></label><label>SORT BY<select data-library-filter="sort"><option value="name-asc">Name · A–Z</option><option value="atk-desc">ATK · high to low</option><option value="atk-asc">ATK · low to high</option><option value="cost-desc">Cost · high to low</option><option value="cost-asc">Cost · low to high</option></select></label></div>' + section(deckId === 'action-pack' ? heading : heading + ' · MAIN DECK', mainCards) + ascendanceGroups.map((group) => section(escapeHTML(group.name) + ' · ASCENDANCE DECK', group.cards)).join('');
   content.querySelector('[data-library-filter="sort"]').value = cardLibraryState.sort;
@@ -982,7 +985,7 @@ function attackBreakdown(card, owner, { attacking = false, defending = false, ta
   const sources = [...(card.attackBonusSources || (card.attackBonus ? [card.name] : []))];
   const modifiers = [...(card.attackBonusModifiers || (card.attackBonus ? [{ amount: card.attackBonus, source: card.name }] : []))];
   const addModifier = (amount, source) => { modifiers.push({ amount, source }); sources.push(source); };
-  const bonusCity=HeroCity.bonus(card,owner)+(typeof FairyHunt==='undefined'?0:FairyHunt.bonus(card,owner));
+  const bonusCity=Museum.bonus(card,owner)+HeroCity.bonus(card,owner)+(typeof FairyHunt==='undefined'?0:FairyHunt.bonus(card,owner));
   if(bonusCity){attack+=bonusCity;addModifier(bonusCity,card.name);}
   const reasons = card.attackBonus ? ['Card effect'] : [];
   const index = owner.lanes.indexOf(card);
@@ -1176,8 +1179,8 @@ function render() { if(match.simulating)return;
   document.getElementById('opponent-discard').textContent = match.opponent.destroyed.length;
   document.getElementById('player-world').classList.add('hidden');
   document.getElementById('opponent-world').classList.add('hidden');
-  const fieldNames = { 'fh-2':'Enchanted Forest Shrine', 'hc-field':'Hero City', 'academy-grounds': 'Academy Hall', 'ip-field': 'Island Paradise', 'toy-store': 'Toy Store', 'christmas-mall': 'Christmas Mall', 'cactus-creek': 'Cactus Creek', 'valhalla-bar': 'Valhalla Bar', 'ts-field': 'Toxic Sewers' };
-  const fieldBackgrounds = { 'fh-2':'field-fairy-hunt', 'hc-field':'field-hero-city', 'academy-grounds': 'field-academy-hall', 'ip-field': 'field-island-paradise', 'toy-store': 'field-toy-store', 'christmas-mall': 'field-christmas-mall', 'cactus-creek': 'field-cactus-creek', 'valhalla-bar': 'field-valhalla-bar', 'ts-field': 'field-toxic-sewers' };
+  const fieldNames = { 'mm-24':'Museum of Memories', 'fh-2':'Enchanted Forest Shrine', 'hc-field':'Hero City', 'academy-grounds': 'Academy Hall', 'ip-field': 'Island Paradise', 'toy-store': 'Toy Store', 'christmas-mall': 'Christmas Mall', 'cactus-creek': 'Cactus Creek', 'valhalla-bar': 'Valhalla Bar', 'ts-field': 'Toxic Sewers' };
+  const fieldBackgrounds = { 'mm-24':'field-museum', 'fh-2':'field-fairy-hunt', 'hc-field':'field-hero-city', 'academy-grounds': 'field-academy-hall', 'ip-field': 'field-island-paradise', 'toy-store': 'field-toy-store', 'christmas-mall': 'field-christmas-mall', 'cactus-creek': 'field-cactus-creek', 'valhalla-bar': 'field-valhalla-bar', 'ts-field': 'field-toxic-sewers' };
   const fieldName = match.fieldCard ? fieldNames[match.fieldCard.id] || 'Grass Plain' : '';
   if (match.fieldCard) {
     if (match.fieldCard.card?.instance) {
@@ -1192,6 +1195,7 @@ function render() { if(match.simulating)return;
     fieldZone.innerHTML = '';
     delete fieldZone.dataset.cardPreview;
   }
+  Museum.fieldButton(fieldZone);
   if (!fieldZone.dataset.cardPreview) {
     fieldZone.removeAttribute('tabindex');
     fieldZone.removeAttribute('role');
@@ -1246,6 +1250,7 @@ function findCardPreview(instance) {
 }
 function canActivateCardAbility(card, owner, laneIndex) {
   if (owner !== match.player || laneIndex < 0 || match.active !== 'player' || match.over || match.attackResolving || card.abilityUsedTurn === match.turn) return false;
+  if(Museum.manual(card))return Museum.activate(owner,card,true);
   if(card.id==='fh-14')return FairyHunt.cain(owner,laneIndex,true);
   if (card.id === 'ww-medusa') return match.energy >= 1 && owner.deck.length > 0;
   if (card.id === 'ww-blake') return Boolean(match.opponent.lanes[laneIndex]);
@@ -1743,7 +1748,7 @@ function resolveSummonBeatcracker(owner, card) {
   if (card?.id !== 'lt-beatcracker') return false;
   return chooseSummonSpot(owner,card,lane=>{
     if (!owner.destroyed.includes(card)) return;
-    owner.destroyed.splice(owner.destroyed.indexOf(card),1);
+    owner.destroyed.splice(owner.destroyed.indexOf(card),1); Museum.recovered(owner,card,owner.lanes);
     owner.lanes[lane] = card; card.ready = false; card.attacked = false;
     render(); logBattleEvent(`${battleSideName(owner)} summoned Beatcracker from the Pandemonium Zone.`, owner === match.player ? 'player' : 'enemy');
     animateSummon(owner, lane, card).then(() => triggerOnSummon(card, owner, lane));
@@ -1759,7 +1764,7 @@ function resolveUseCooking(owner, actionInstance) {
   chooseEffect(owner, 'Cooking', 'Return a Fighter or Creature from your destroyed zone to your hand.', choices, (instance) => {
     const targetIndex = owner.destroyed.findIndex((card) => card.instance === instance && Strip.recovery(owner,card));
     if (targetIndex < 0) return;
-    const [revived] = owner.destroyed.splice(targetIndex, 1); owner.hand.push(revived); owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); match.energy -= action.cost; playSpecialFx(owner, -1, 'cooking', 'COOKING · REVIVE', { generatedOnly: true, silent: true }); render(); announceEffect(`${revived.name} returned from the destroyed zone.`);
+    const [revived] = owner.destroyed.splice(targetIndex, 1); Museum.recovered(owner,revived,owner.hand); owner.hand.push(revived); owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); match.energy -= action.cost; playSpecialFx(owner, -1, 'cooking', 'COOKING · REVIVE', { generatedOnly: true, silent: true }); render(); announceEffect(`${revived.name} returned from the destroyed zone.`);
   });
 }
 function usePlanting(owner, actionInstance) {
@@ -1779,7 +1784,7 @@ function resolveUsePlanting(owner, actionInstance) {
     chooseSummonSpot(owner,pile.find(c=>c.instance===instance),laneIndex=>{
       const cardIndex = pile.findIndex((card) => card.instance === instance && card.title === 'Vegcritter');
       if (cardIndex < 0 || owner.lanes[laneIndex] || !owner.hand.includes(action) || match.energy < action.cost) return;
-      const [creature] = pile.splice(cardIndex, 1); owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); owner.lanes[laneIndex] = creature; match.energy -= action.cost;
+      const [creature] = pile.splice(cardIndex, 1); if(pile===owner.destroyed)Museum.recovered(owner,creature,owner.lanes); owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); owner.lanes[laneIndex] = creature; match.energy -= action.cost;
       render(); playSpecialFx(owner, laneIndex, 'cotton', 'PLANTING · VEGCRITTER', { generatedOnly: true, silent: true }); animateSummon(owner, laneIndex, creature).then(() => triggerOnSummon(creature, owner, laneIndex));
       announceEffect(`${creature.name} was summoned by Planting.`);
     });
@@ -1935,7 +1940,7 @@ function activateSewerAction(owner, action) {
       chooseSummonSpot(owner,owner.destroyed.find(c=>c.instance===instance),lane=>{
         const index = owner.destroyed.findIndex((card) => card.instance === instance);
         if (index < 0 || owner.lanes[lane] || familiarAtLane(owner, lane) || !consumeSewerAction(owner, action)) return;
-        const [revived] = owner.destroyed.splice(index, 1);
+        const [revived] = owner.destroyed.splice(index, 1); Museum.recovered(owner,revived,owner.lanes);
         delete revived.poisonTurns;
         revived.ready = revived.attacked = false;
         owner.lanes[lane] = revived;
@@ -2017,7 +2022,7 @@ function recoverPandemoniumCard(owner, source, lane = -1) {
     const index = owner.destroyed.findIndex((card) => card.instance === instance);
     const handIndex = potion ? owner.hand.indexOf(source) : -1;
     if (index < 0 || match.over || (potion && (handIndex < 0 || match.energy < source.cost))) return;
-    const [recovered] = owner.destroyed.splice(index, 1);
+    const [recovered] = owner.destroyed.splice(index, 1); Museum.recovered(owner,recovered,owner.hand);
     if (potion) {
       owner.hand.splice(handIndex, 1);
       owner.destroyed.push(source);
@@ -2122,7 +2127,7 @@ function resolveActivateAction(owner, actionInstance) {
       const destroyedIndex = owner.destroyed.findIndex((held) => held.instance === instance && held.title === 'Living Toy');
       const actionIndex = owner.hand.findIndex((held) => held.instance === action?.instance && held.id === 'lt-wind-up-toy');
       if (destroyedIndex < 0 || actionIndex < 0 || match.energy < action.cost) return;
-      const [returned] = owner.destroyed.splice(destroyedIndex, 1);
+      const [returned] = owner.destroyed.splice(destroyedIndex, 1); Museum.recovered(owner,returned,owner.hand);
       owner.hand.splice(actionIndex, 1);
       owner.destroyed.push(action);
       owner.hand.push(returned);
@@ -2321,7 +2326,7 @@ function returnFighterToHand(owner, laneIndex) {
   const target = owner.lanes[laneIndex];
   if (!target) return;
   if (isEffectProtected(target)) { showCombatCue(target, owner, laneIndex); announceEffect('Academy Rick is protected from card effects.'); return null; }
-  delete target.pin; delete target.pinned;
+  delete target.pin; delete target.pinned; delete target.statue; delete target.stoneUntil;
   delete target.poisonTurns;
   owner.lanes[laneIndex] = target.underBody || null; delete target.underBody; sendFieldCardToHand(owner, target);
   const familiarIndex = owner.life.familiars?.findIndex((familiar) => familiar?.attachedTo === target.instance) ?? -1;
@@ -2339,12 +2344,14 @@ function destroyUnit(owner, laneIndex, inBattle = false, destroyedBy = null) {
     const protectorLane = adjacentZones(laneIndex).find((slot) => owner.lanes[slot]?.id === 'valhalla-miss-ragna' && !owner.lanes[slot].usedIntercept);
     if (protectorLane !== undefined) { const protector = owner.lanes[protectorLane]; protector.usedIntercept = true; showCombatCue(protector, owner, protectorLane, [combatLane(owner, laneIndex)]); announceEffect(`Miss Ragna intercepted the effect and protected ${card.name}.`); destroyUnit(owner, protectorLane); return null; }
   }
+  if(Museum.protect(owner,laneIndex,inBattle,destroyedBy))return null;
   const actorText = actor ? battleSideName(actor) : 'An effect';
   const cause = inBattle ? ' in battle' : match.eventSource ? ` ${match.eventSource}'s effect` : '';
   logBattleEvent(`${actorText}${cause} destroyed ${card.name}.`, actor === match.player ? 'player' : actor === match.opponent ? 'enemy' : 'system');
   animateCardShatter(owner, laneIndex, card);
   delete card.poisonTurns;
   delete card.pin; delete card.pinned;
+  Museum.destroyed(owner,card,inBattle);
   if(HeroCity.destroyed(owner,card,laneIndex,inBattle,destroyedBy)) return card;
   if(typeof FairyHunt!=='undefined')FairyHunt.destroyed(card,owner,inBattle);
   delete card.concealed;
@@ -2388,7 +2395,7 @@ function destroyUnit(owner, laneIndex, inBattle = false, destroyedBy = null) {
     }
     if (!galactaSaves && card.id === 'ww-eggscythe') {
       const candidates = owner.destroyed.filter((unit) => (!owner.bodyDeck || !Strip.outfit(unit)) && unit.instance !== card.instance && unit.element === 'Dark').map((unit) => ({ value: unit.instance, label: unit.name, detail: `${unit.title} · Dark` }));
-      chooseEffect(owner, 'Eggscythe: return a Dark card', 'Choose a different Dark card from your destroyed zone to return to your hand.', candidates, (instance) => { const i = owner.destroyed.findIndex((unit) => unit.instance === instance); if (i >= 0) { const [returned] = owner.destroyed.splice(i, 1); owner.hand.push(returned); render(); announceEffect(`${returned.name} returned to your hand.`); } });
+      chooseEffect(owner, 'Eggscythe: return a Dark card', 'Choose a different Dark card from your destroyed zone to return to your hand.', candidates, (instance) => { const i = owner.destroyed.findIndex((unit) => unit.instance === instance); if (i >= 0) { const [returned] = owner.destroyed.splice(i, 1); Museum.recovered(owner,returned,owner.hand); owner.hand.push(returned); render(); announceEffect(`${returned.name} returned to your hand.`); } });
     }
     if (!galactaSaves && card.id === 'ww-rosaluna') drawMatching(owner, (candidate) => candidate.title === 'Wild West' && candidate.element === 'Mind', 'Mind Wild West card');
     if (!galactaSaves && card.id === 'ip-banaphin') drawMatching(owner, (candidate) => candidate.title === 'Island Paradise' && candidate.type === 'Creature', 'Island Paradise Creature');
@@ -2640,6 +2647,7 @@ function resolveTriggerOnSummon(card, owner, laneIndex, decision) {
   if(typeof FairyHunt!=='undefined'){
     if(FairyHunt.muted(owner,laneIndex))return;
     FairyHunt.summon(card,owner,laneIndex);
+    Museum.summon(card,owner,laneIndex);
   }
   resolveSewerSummon(card, owner, opponent);
   const fxKeys = { aemi:'aemi',runny:'runny',berry:'berry',frosty:'frosty',den:'den',ryota:'ryota',gummy:'gummy',dharma:'healer','zodiac-guardian-ryota':'ryota','academy-fritz':'summoner','ww-academy-fritz':'summoner','academy-lynda':'trickster','ww-academy-lynda':'trickster','lt-fritz':'summoner','lt-raterrot':'summoner','lt-boxy':'enchanter','lt-clapster':'shooter','lt-scribble':'summoner','lt-melodoll':'healer','vishnu':'shooter' };
@@ -2705,7 +2713,7 @@ function resolveTriggerOnSummon(card, owner, laneIndex, decision) {
     chooseEffect(owner, 'Zesty: return an Action', 'Choose an Action card from your Pandemonium Zone to return to your hand.', options, (instance) => {
       const index = owner.destroyed.findIndex((unit) => unit.instance === instance && unit.type === 'Action');
       if (index < 0) return;
-      const [returned] = owner.destroyed.splice(index, 1);
+      const [returned] = owner.destroyed.splice(index, 1); Museum.recovered(owner,returned,owner.hand);
       owner.hand.push(returned);
       render();
       announceEffect(`${returned.name} returned to your hand.`);
@@ -2724,7 +2732,7 @@ function resolveTriggerOnSummon(card, owner, laneIndex, decision) {
       summonBeatcracker(owner, sent);
     }
   }
-  if (card.id === 'lt-melodoll') { const choices = owner.destroyed.map((held, i) => (!owner.bodyDeck || !Strip.outfit(held)) && held.element === 'Dark' ? { value: i, label: held.name, detail: `${held.title} · Dark` } : null).filter(Boolean); chooseEffect(owner, 'Melodoll: return a Dark card', 'Choose a Dark card in your Pandemonium Zone to return to your hand.', choices, (index) => { const [returned] = owner.destroyed.splice(index, 1); owner.hand.push(returned); render(); announceEffect(`${returned.name} returned to your hand.`); }); }
+  if (card.id === 'lt-melodoll') { const choices = owner.destroyed.map((held, i) => (!owner.bodyDeck || !Strip.outfit(held)) && held.element === 'Dark' ? { value: i, label: held.name, detail: `${held.title} · Dark` } : null).filter(Boolean); chooseEffect(owner, 'Melodoll: return a Dark card', 'Choose a Dark card in your Pandemonium Zone to return to your hand.', choices, (index) => { const [returned] = owner.destroyed.splice(index, 1); Museum.recovered(owner,returned,owner.hand); owner.hand.push(returned); render(); announceEffect(`${returned.name} returned to your hand.`); }); }
   if (card.id === 'lt-clapster') { let milled = null; if (owner.deck.length) { [milled] = owner.deck.splice(0, 1); owner.destroyed.push(milled); } if (opponent.hand.length) { const [discarded] = opponent.hand.splice(Math.floor(Math.random() * opponent.hand.length), 1); opponent.destroyed.push(discarded); announceEffect(`Clapster sent a card to the Pandemonium Zone and discarded ${discarded.name} from the enemy’s hand.`); } else announceEffect('Clapster sent the top card of your deck to the Pandemonium Zone; the enemy had no cards to discard.'); render(); if (milled) summonBeatcracker(owner, milled); }
   if (card.id === 'lt-teddy') { const choices = owner.hand.map((held, i) => ({ value: i, label: held.name, detail: `Discard ${held.title} · gain +1 attack` })); chooseEffect(owner, 'Teddy: discard a card', 'Discard a card from your hand to give Teddy +1 attack.', choices, (index) => { const [discarded] = owner.hand.splice(index, 1); owner.destroyed.push(discarded); if (discarded.id !== 'lt-beatcracker') { card.attackBonus = (card.attackBonus || 0) + 1; card.attackBonusModifiers = [...(card.attackBonusModifiers || []), { amount: 1, source: card.name }]; card.attackBonusSources = [...(card.attackBonusSources || []), card.name]; } render(); announceEffect(`Teddy discarded ${discarded.name} and gained 1 attack.`); summonBeatcracker(owner, discarded); }); }
   if (card.id === 'lt-broomy') { let choices=owner.lanes.map((unit,i)=>unit&&i!==laneIndex?{value:i,label:unit.name,detail:'Return to hand · gain '+unit.cost+' Mana'}:null).filter(Boolean); if(owner.isAI){choices=choices.filter((choice)=>{const target=owner.lanes[choice.value],gain=target?.cost||0;return Boolean(findAiReplacementCard(owner,target,choice.value,Math.min(match.turnEnergyCap,match.energy+gain)));}).sort((a,b)=>aiCardStrength(owner.lanes[a.value])-aiCardStrength(owner.lanes[b.value]));if(!choices.length)return;} chooseEffect(owner,'Broomy: return a fighter','Choose another one of your fighters to return to your hand. Gain Mana equal to its cost.',choices,(index)=>{const target=owner.lanes[index],gain=target?.cost||0;if(target&&!returnFighterToHand(owner,index))return;match.energy=Math.min(match.turnEnergyCap,match.energy+gain);render();announceEffect('Broomy returned a fighter and restored '+gain+' Mana.');if(owner.isAI&&target)summonAiReplacement(owner,index,target);}); }
@@ -2805,7 +2813,7 @@ function resolveTriggerOnSummon(card, owner, laneIndex, decision) {
   }
   if (card.id === 'ww-fritz') {
     const choices = owner.destroyed.map((unit, i) => unit.id === 'ww-eggscythe' ? { value: i, label: unit.name, detail: 'Return to your hand' } : null).filter(Boolean);
-    chooseEffect(owner, 'Fritz: revive Eggscythe', 'Choose an Eggscythe from your destroyed zone to return to your hand.', choices, (destroyedIndex) => { const [returned] = owner.destroyed.splice(destroyedIndex, 1); owner.hand.push(returned); render(); announceEffect('Eggscythe returned to your hand.'); });
+    chooseEffect(owner, 'Fritz: revive Eggscythe', 'Choose an Eggscythe from your destroyed zone to return to your hand.', choices, (destroyedIndex) => { const [returned] = owner.destroyed.splice(destroyedIndex, 1); Museum.recovered(owner,returned,owner.hand); owner.hand.push(returned); render(); announceEffect('Eggscythe returned to your hand.'); });
   }
   if (card.id === 'ww-wild-ox' && owner.lanes.some((unit) => unit?.name === 'Rick')) drawMatching(owner, (candidate) => candidate.id === 'avatar-gem', 'Avatar Gem');
   if (card.id === 'ww-zodiac-muddy-pig' && owner.lanes.some((unit) => unit?.name === 'Brian')) drawMatching(owner, (candidate) => candidate.id === 'avatar-gem', 'Avatar Gem');
@@ -2874,7 +2882,7 @@ function resolveDharmaRevives(owner) {
     const candidate=owner.destroyed[reviveIndex];
     if(!chooseSummonSpot(owner,candidate,openLane=>{
       if(!owner.destroyed.includes(candidate))return;
-      const [revived] = owner.destroyed.splice(owner.destroyed.indexOf(candidate), 1);
+      const [revived] = owner.destroyed.splice(owner.destroyed.indexOf(candidate), 1); Museum.recovered(owner,revived,owner.lanes);
       revived.ready = false; revived.attacked = false; revived.attacksThisTurn = 0;
       owner.lanes[openLane] = revived;
       match.eventActor = owner; match.eventSource = 'Dharma';
@@ -3365,6 +3373,7 @@ async function rivalTurn(actor=match.opponent) {
   if (!await step(() => runNpcRepositioning(actor))) return;
   actor.aiReplacementPlan=null;
   let summoned = null; let summonedLane = -1;
+  Museum.ai(actor);
   actor.lanes.forEach((c,i)=>{if(c?.id==='fh-14')FairyHunt.cain(actor,i)});
   const paired = actor.hand.find(c=>c.cityEffect ? HeroCity.play(actor,c,true) : c.actionKey ? ActionPack.play(actor,c,true) : c.pair && Strip.action(actor,c,true));
   if (paired && !await step(()=>activateAction(actor,paired.instance),paired)) return;
@@ -3776,6 +3785,7 @@ let attackDragCandidate = null;
 let activeAttackDrag = null;
 let suppressHandClickUntil = 0;
 function activateCardAbilityById(ability,index) {
+  if(Museum.manual(match.player.lanes[index]))return Museum.activate(match.player,match.player.lanes[index]);
   if(ability==='fh-14')return FairyHunt.cain(match.player,index);
   if (ability === 'ww-medusa') activateMedusa(match.player,index);
   else if (ability === 'ww-blake') activateBlake(match.player,index);
@@ -4027,7 +4037,7 @@ document.querySelectorAll('[data-battle-mode]').forEach((button) => button.addEv
 // Vertical measurements are fractions of the source image height.
 // Visible height, bottom padding, horizontal inset, head height (excluding hair and headgear).
 const versusStanceFrames = new Map([
-  ...fairyLibrary.filter(c=>['Fighter','Transformation'].includes(c.type)).map(c=>[c.id,[1,0,0,.151]]),
+  ...[...museumCards,...fairyLibrary].filter(c=>['Fighter','Transformation'].includes(c.type)).map(c=>[c.id,[1,0,0,.151]]),
   ['hc-academy-alex', [1, 0, 0, 0.14]],
   ['hc-academy-jet', [1, 0, 0, 0.15]],
   ['hc-alex', [1, 0, 0, 0.165]],
@@ -4109,7 +4119,7 @@ function setVersusCharacterImage(elementId, card) {
   const assetId = characterArtAliases[card.id] || card.id;
   const frame = versusStanceFrames.get(assetId);
   const fallback = resultCharacterPath(card, 'victory');
-  const url = frame ? `assets/versus-characters/${assetId}.webp?v=${poseArtVersion(assetId, 'stances-v9')}&vs=12` : fallback;
+  const url = frame ? `assets/versus-characters/${assetId}.webp?v=${assetId.startsWith('mm-')?'mm33':poseArtVersion(assetId, 'stances-v9')}&vs=12` : fallback;
   if (image.dataset.versusArt !== url || (image.complete && !image.naturalWidth)) {
     image.dataset.versusArt = url;
     if (frame) {

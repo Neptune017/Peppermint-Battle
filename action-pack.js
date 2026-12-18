@@ -82,7 +82,7 @@ const ActionPack = (() => {
   }
   function crop(card,size='hand'){
     const art=card.art.split('?')[0];
-    if(!['assets/fairy-hunt/','assets/hero-city/','assets/action-pack/','assets/strip/body/','assets/strip/actions/'].some(dir=>art.startsWith(dir))) return card.art;
+    if(!['assets/museum/','assets/fairy-hunt/','assets/hero-city/','assets/action-pack/','assets/strip/body/','assets/strip/actions/'].some(dir=>art.startsWith(dir))) return card.art;
     const file=art.split('/').pop();
     return 'assets/cards/crops/'+size+'/ap-'+file+(['fh-18.webp','cain-sharp.webp'].includes(file)?'?v=play20':'');
   }
@@ -135,7 +135,7 @@ const ActionPack = (() => {
       case 'Decoy':
         if(simulate)return side.lanes.some(c=>!c);
         return chooseSummonSpot(side,card,i=>finish(()=>{
-          side.destroyed.splice(side.destroyed.indexOf(card),1);
+          side.destroyed.splice(side.destroyed.indexOf(card),1); Museum.recovered(side,card,side.lanes);
           side.lanes[i]={...card,type:'Creature',role:'',ready:false};
           if(!simulate && (match.simulating || !window.checkReaction?.(side.lanes[i],side,i,true))) react(side,side.lanes[i],i);
         },null,side,i));

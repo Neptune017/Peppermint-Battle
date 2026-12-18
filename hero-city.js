@@ -2,7 +2,7 @@ const HeroCity = (() => {
   const enemy=o=>o===match.player?match.opponent:match.player;
   const hero=c=>c?.title==='Wrestling Hero';
   const trickster=c=>c?.role==='Trickster'||c?.id==='hc-shark';
-  const bound=c=>!!c?.pin && [match.player,match.opponent].some(o=>o?.lanes.some(u=>u && u.instance===c.pin && u.pin===c.instance));
+  const bound=c=>Museum.rooted(c)||!!c?.pin && [match.player,match.opponent].some(o=>o?.lanes.some(u=>u && u.instance===c.pin && u.pin===c.instance));
   const pinned=c=>c?.pinned && bound(c);
   function bonus(c,o){
     if(!['hc-zodiac-jet','hc-zodiac-alex'].includes(c.id))return 0;
@@ -52,6 +52,7 @@ const HeroCity = (() => {
     });
   }
   function play(o,a,simulate=false){
+    if(a.id.startsWith('mm-'))return Museum.play(o,a,simulate);
     if(a.id.startsWith('fh-'))return FairyHunt.play(o,a,simulate);
     if(match.energy<a.cost||!o.hand.includes(a)||a.stripOnly&&!o.bodyDeck)return false;
     const e=enemy(o), own=o.lanes, foes=e.lanes, options=[];

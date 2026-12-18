@@ -12,7 +12,7 @@ const Strip = (() => {
     title:'Demon Onsen', type:'Action', role:'Action', cost, attack:0, maxCopies:3, deckCopies:1,
     ability, element:'None', art:'assets/strip/actions/' + key.replace('BathouseCheck-In','BathouseCheck') + '-' + gender + '.webp'
   })));
-  const female = new Set(['Miss Ragna','Aemi','Zoya','Lynda','Medusa','Natsuki','Sabrina','Clary','Rebeccah','Wendy','Maman Elyza','Lorette']);
+  const female = new Set(['Miss Ragna','Aemi','Zoya','Lynda','Medusa','Natsuki','Sabrina','Clary','Rebeccah','Wendy','Maman Elyza','Lorette','Esmeralda']);
   const enabled = () => Boolean(window.peppermintCurrentUser?.id && window.peppermintCurrentUser.stripAllowed === true);
   const showLoss = () => enabled() && window.peppermintCurrentUser.stripLoss !== false;
   const preference = () => window.peppermintCurrentUser?.cardGender || 'both';
@@ -110,7 +110,7 @@ const Strip = (() => {
       owner.hand.splice(owner.hand.indexOf(card),1);
       owner.destroyed.push(card);
       match.energy -= card.cost;
-      if (key==='BathouseCheck-In') owner.hand.push(owner.destroyed.splice(owner.destroyed.indexOf(target),1)[0]);
+      if (key==='BathouseCheck-In') {owner.hand.push(owner.destroyed.splice(owner.destroyed.indexOf(target),1)[0]); Museum.recovered(owner,target,owner.hand);}
       if (key==='Massage') addPermanentAttack(target,1,card.name);
       if (key==='ColdPlunge') target.skipAttackNext=true;
       if (key==='EnjoyingTheView') drawCard(owner);

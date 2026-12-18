@@ -12,6 +12,7 @@
     { id: 'winter-ball', name: 'Winter Ball', logo: 'assets/deck-logos/winter-ball.webp', pack: 'assets/booster-packs/winter-ball-topaz-diamond-dimitri-booster-pack-cutout.webp', field: 'assets/backgrounds/field-christmas-mall.webp' },
     { id: 'valhalla', name: 'Valhalla', logo: 'assets/deck-logos/valhalla.webp', pack: 'assets/booster-packs/valhalla-booster-pack-cutout.webp', field: 'assets/backgrounds/field-valhalla-bar.webp' },
     { id:'action-pack', name:'Action Pack', logo:'assets/action-pack/logo.svg', pack:'assets/action-pack/pack-foil.webp', field:'assets/backgrounds/academy-grounds.webp' },
+    { id:'museum', name:'Museum of Memories', logo:'assets/deck-logos/museum.webp', pack:'assets/booster-packs/museum.webp', field:'assets/backgrounds/field-museum.webp' },
     { id:'fairy-hunt', name:'Fairy Hunt', logo:'assets/deck-logos/fairy-hunt.webp', pack:'assets/booster-packs/fairy-hunt.webp?v=play20', field:'assets/backgrounds/field-fairy-hunt.webp' },
     { id:'hero-city', name:'Hero City', logo:'assets/deck-logos/hero-city.webp', pack:'assets/booster-packs/hero-city.webp', field:'assets/backgrounds/field-hero-city.webp' },
     { id: 'toxic-sewer', name: 'Toxic Sewer', logo: 'assets/deck-logos/toxic-sewer.webp', pack: 'assets/booster-packs/toxic-sewer-booster-pack-cutout.webp?v=aemi-details', field: 'assets/backgrounds/field-toxic-sewers.webp' },
@@ -20,7 +21,7 @@
   const cardsByDeck = buildBoosterCatalog();
   let profileId = null;
   let player = readLocalSave(profileId).save;
-  let activeDeck = 'fairy-hunt';
+  let activeDeck = 'museum';
   let editorDraft = null;
   let pendingCollectionLoad = null;
   let saveRevision = 0;
@@ -70,6 +71,7 @@
   document.getElementById('card-review-close').addEventListener('click', () => document.getElementById('card-review-dialog').close());
   document.getElementById('card-review-dialog').addEventListener('click', (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
   function mainCards(deckId) {
+    if(deckId==='museum')return museumCards.filter(c=>c.type!=='Transformation');
     if(deckId==='fairy-hunt')return fairyLibrary.filter(c=>c.type!=='Transformation');
     if(deckId==="action-pack") return ActionPack.cards;
     const source = deckId === 'wild-west' ? wildWestLibrary
@@ -96,6 +98,7 @@
   }
   function buildBoosterCatalog() {
     function transformationsForDeck(deckId) {
+    if(deckId==='museum')return museumCards.filter(c=>c.type==='Transformation');
     if(deckId==='fairy-hunt')return fairyLibrary.filter(c=>c.type==='Transformation');
     if (deckId === 'hero-city') return heroLibrary.filter(c=>c.type==='Transformation');
     if (deckId === 'toxic-sewer') return toxicSewerLibrary.filter((card) => card.type === 'Transformation');
@@ -147,7 +150,7 @@
   const restricted = ids => ids.some(id => exclusiveIds.has(id));
 
   function collectionCards() {
-    const source = [...new Map([...Strip.actions,...ActionPack.cards, ...mainCards('academy'), ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary, ...fairyLibrary, ...heroLibrary, ...toxicSewerLibrary, ...allCardCatalog().filter((card) => card.type === 'Transformation')].filter((card) => card && card.art).map((card) => [card.id, card])).values()];
+    const source = [...new Map([...Strip.actions,...ActionPack.cards, ...mainCards('academy'), ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary, ...museumCards,...fairyLibrary, ...heroLibrary, ...toxicSewerLibrary, ...allCardCatalog().filter((card) => card.type === 'Transformation')].filter((card) => card && card.art).map((card) => [card.id, card])).values()];
     const seen = new Set();
     return source.filter((card) => { const key = `${card.title}|${card.name}|${card.gender || ''}`; if (seen.has(key)) return false; seen.add(key); return true; }).map((card) => ({ ...card, rarity: rarityFor(card) || 'Starter' }));
   }

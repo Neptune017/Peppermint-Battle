@@ -17,7 +17,7 @@
     const file=cityEffectFile(c,kind);
     return `<article><button class="news-fx" aria-label="Replay ${display(c)} ${kind}" data-sheet="${file}"></button><h4>${display(c)}</h4><b>${kind==='strike'?'Attack':'Effect'}</b></article>`;
   }
-  let observer, historyOpen=false;
+  let observer, edition=0;
   function fairyNews(){
     const hu=localStorage.getItem('peppermint-battle-language')==='hu';
     const tr=(en,magyar)=>hu?magyar:en;
@@ -39,13 +39,30 @@
     cain+'<h2 id="news-cards">'+tr('Card gallery','Kártyagaléria')+'</h2>'+group('Fairy Hunt',cards.map(card).join(''))+
     '<h2 id="news-effects">'+tr('Attacks and effects','Támadások és hatások')+'</h2>'+group('Fairy Hunt',cards.map(c=>(c.type==='Action'?'':fx(c,'strike'))+fx(c,'skill')).join(''));
   }
+    function museumNews(hu){
+    const tr=(en,magyar)=>hu?magyar:en;
+    const cast=museumCards.filter(c=>['Fighter','Transformation'].includes(c.type));
+    const poses=cast.map(c=>'<h3>'+display(c)+'</h3><div class="news-row">'+['avatar-headshots/'+c.id,'versus-characters/'+c.id,'result-characters/'+c.id+'-victory','result-characters/'+c.id+'-loss'].map(p=>img('assets/'+p+'.webp?v=m34',display(c))).join('')+'</div>').join('');
+    const extras=[['Esmeralda','female'],['Löwen','male']].filter(([,gender])=>Strip.visible({stripOnly:true,gender})).map(([n])=>'<article><h4>'+n+'</h4>'+img('assets/strip/body/'+stripAssets.body[n]+'.webp?v=m34',n+' Body')+(Strip.showLoss()?img('assets/strip/loss/'+stripAssets.loss[n]+'.webp?v=m34',n+' Loss'):'')+'</article>').join('');
+    return '<header>'+img('assets/deck-logos/museum.webp','Museum of Memories')+img('assets/booster-packs/museum.webp','Museum booster')+'</header>'+
+      '<h2>Museum of Memories</h2><b>'+tr('18 December 2026','2026. december 18.')+'</b>'+
+      '<p>'+tr('Lynda is looking for her mother in a museum of living memories. Summon Museum Lynda to bring Esmeralda back from Pandemonium. If she is missing from that zone, Lynda searches your deck for her.','Lynda az életre kelő emlékek múzeumában keresi édesanyját. Idézd meg Múzeumi Lyndát, hogy visszahozza Esmeraldát a Pandemoniumból. Ha ott nem találja, a paklidban keresi meg.')+'</p>'+
+      '<p>'+tr('The new booster contains 25 different cards. Try the deck on either side of a prebuilt battle. Museum of Memories lets you recover one Museum Creature each turn. Each recovery strengthens Museum Esmeralda.','Az új csomagból 25 különböző lapot gyűjthetsz össze. A kész paklit mindkét oldalon kipróbálhatod. Az Emlékek Múzeuma mezővel körönként egy múzeumi lényt vehetsz vissza a kezedbe. Minden visszavétel erősíti Múzeumi Esmeraldát.')+'</p>'+
+      '<h3>'+tr('Tournament arena','Bajnoki aréna')+'</h3><p>'+tr('Fairy Hunt and Museum of Memories can both enter the same bracket. Fight in a sunlit arena and hear the crowd cheer as cards shatter. A Pocket World replaces the arena while active.','A Tündérvadászat és az Emlékek Múzeuma ugyanabba a bajnokságba is bekerülhet. Az új arénában a közönség felélénkül, amikor egy lap megsemmisül. Az aktív Pocket World átveszi az aréna helyét.')+'</p>'+
+      '<h2 id="news-poses">'+tr('Avatars and poses','Avatárok és pózok')+'</h2><p>'+tr('Collect the matching card to select its avatar in your account. From left to right you can preview the portrait, VS, victory and defeat poses.','A megfelelő lap megszerzése után a fiókodban választhatod ki az avatárt. A képeken balról jobbra a portré, a VS, a győztes és a vesztes póz látható.')+'</p>'+poses+
+      group(tr('Body cards','Testkártyák'),extras)+
+      '<h2 id="news-cards">'+tr('Card gallery','Kártyagaléria')+'</h2>'+group('Museum of Memories',museumCards.map(card).join(''))+
+      '<h2 id="news-effects">'+tr('Attacks and effects','Támadások és hatások')+'</h2>'+group('Museum of Memories',museumCards.map(c=>(c.type==='Action'?'':fx(c,'strike'))+fx(c,'skill')).join(''));
+  }
+
   function renderNews(){
     observer?.disconnect();
     const fighters=heroLibrary.filter(c=>['Fighter','Transformation'].includes(c.type));
     const cards=cityCards.filter(Strip.visible);
     const hu=localStorage.getItem('peppermint-battle-language')==='hu';
-    const switcher='<button data-news-history>'+(historyOpen?'← Fairy Hunt':(hu?'Előzmények':'History')+' · Hero City & Tournament')+'</button>';
-    body.innerHTML=switcher+(historyOpen?heroNews():fairyNews());
+    panel.dataset.edition=['museum','fairy','hero'][edition];
+    const switcher='<div class="edition-tabs">'+['Museum of Memories','Fairy Hunt','Hero City & Tournament'].map((name,i)=>'<button data-news-history="'+i+'" aria-pressed="'+(edition===i)+'">'+(i===0?'':(hu?'Előzmények · ':'History · '))+name+'</button>').join('')+'</div>';
+    body.innerHTML=switcher+[()=>museumNews(hu),fairyNews,heroNews][edition]();
     function heroNews(){
     return `<header>${img('assets/deck-logos/hero-city.webp','Hero City')}${img('assets/booster-packs/hero-city.webp','Hero City booster')}</header>
       <h2>Hero City &amp; Tournament Mode</h2><b>13 December 2026 · Patch notes</b>
@@ -77,7 +94,7 @@
     body.querySelectorAll('.news-fx').forEach(t=>observer.observe(t));
   }
   panel.addEventListener('click',e=>{
-    if(e.target.closest('[data-news-history]')){historyOpen=!historyOpen;renderNews();panel.scrollTop=0;return;}
+    if(e.target.closest('[data-news-history]')){edition=Number(e.target.closest('[data-news-history]').dataset.newsHistory);renderNews();panel.scrollTop=0;return;}
     if(e.target.closest('[data-news-close]'))panel.close();
     const nav=e.target.closest('[data-news-jump]');
     if(nav)panel.querySelector('#news-'+nav.dataset.newsJump)?.scrollIntoView();
@@ -86,7 +103,8 @@
   });
   panel.addEventListener('close',()=>{observer?.disconnect();body.replaceChildren();});
   document.getElementById('menu-news').addEventListener('click',()=>{
-    historyOpen=false;renderNews();panel.showModal();panel.scrollTop=0;
+    edition=0;renderNews();panel.showModal();panel.scrollTop=0;
   });
+  if(new URLSearchParams(location.search).has('museum'))document.getElementById('menu-news').click();
   window.addEventListener('peppermint-auth-state',()=>{if(panel.open)renderNews();});
 })();

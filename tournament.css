@@ -102,3 +102,7 @@ img:is([src*="result-characters/hc-academy-alex-"],[src*="result-characters/hc-a
 body[data-field-theme="fh-2"],body[data-field-theme="fh-2"]::before,#booster-dialog[data-booster-deck="fairy-hunt"]{background:linear-gradient(120deg,#06152bab,#06292360),url("assets/backgrounds/field-fairy-hunt.webp") center/cover;filter:none}
 
 body[data-field-theme="cup-arena"]::before{background:linear-gradient(#12183140,#11173055 55%,#111730a8),url("assets/cup-arena.webp") center/cover no-repeat}
+
+body[data-field-theme="mm-24"],body[data-field-theme="mm-24"]::before,#booster-dialog[data-booster-deck="museum"]{background:linear-gradient(120deg,#17132e75,#27203555),url("assets/backgrounds/field-museum.webp") center/cover;filter:none}
+.museum-recover{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);z-index:10;pointer-events:auto;color:#ffe5a7;background:#182238;border:1px solid #ffd076;border-radius:6px;padding:.3em .6em;cursor:pointer}
+img[data-versus-stance^="mm-"]{max-width:100%;object-position:center bottom;--stance-pan:0px}

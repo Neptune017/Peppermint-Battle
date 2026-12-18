@@ -108,7 +108,7 @@ function setModeImage(img){
  let file=art;
  if(art==='strip') file=gender==='male'?'strip':gender==='female'?'strip-female':'strip-mixed';
  if(art==='hybrid' && (gender==='male'||gender==='female')) file+='-'+gender;
- img.src='assets/menu-buttons/'+file+'.webp?v=menu28';
+ img.src='assets/menu-buttons/'+file+'.webp?v=menu29';
 }
 window.addEventListener('peppermint-auth-state',()=>panel.querySelectorAll('img[data-mode-art]').forEach(setModeImage));
 function setup(stage=0){

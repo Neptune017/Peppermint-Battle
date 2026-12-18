@@ -6,7 +6,7 @@ const ids={};
 const env={assert,NodeFilter:{},MutationObserver:class{observe(){}},console,document:Object.assign(element(),{createTreeWalker:()=>({nextNode(){}}),body:element(),documentElement:element(),createElement:element,getElementById:id=>ids[id]??=element()}),performance,crypto,location:{search:'',href:'http://localhost'},navigator:{userAgent:''},URL,URLSearchParams,localStorage:{getItem(){return null},setItem(){}},addEventListener(){},dispatchEvent(){},requestAnimationFrame(){},cancelAnimationFrame(){},Image:class{},Audio:class{},CustomEvent:class{},setTimeout(){},setInterval(){},clearTimeout(){},clearInterval(){},matchMedia:()=>({matches:false,addEventListener(){}})};
 env.window=env;
 vm.createContext(env);
-for (const name of ['strip-assets','action-pack','strip-battle','hero-cards','hero-city','game','strip-ui','boosters']) {
+for (const name of ['strip-assets','action-pack','strip-battle','museum-cards','museum','fairy-cards','fairy','hero-cards','hero-city','game','strip-ui','boosters']) {
  let src=fs.readFileSync(name+'.js','utf8');
  if(name==='boosters')src=src.replace('  function collectionCards()', '  window.testCollection={drawOne,isUnlocked,collectionCards,visiblePack,normalizeSave,load(save){profileId="test";player=save;}}; function collectionCards()');
  vm.runInContext(src,env,{filename:name+'.js'});
@@ -29,7 +29,7 @@ for(const id of ['academy','wild-west','island-paradise','living-toy','winter-ba
  const p=newPlayer(true,id,null,true,false,true);
  const cards=[...p.hand,...p.deck,...p.life.middle,p.life.main];
  assert.equal(p.bodyDeck.length,new Set(cards.filter(Strip.outfit).map(c=>c.name)).size);
- assert.ok(['Aemi','Zoya','Lynda','Medusa','Natsuki','Sabrina','Clary','Rebeccah','Wendy','Maman Elyza','Lorette'].includes(p.avatar.name));
+ assert.ok(['Aemi','Zoya','Lynda','Medusa','Natsuki','Sabrina','Clary','Rebeccah','Wendy','Maman Elyza','Lorette','Esmeralda'].includes(p.avatar.name));
  assert.ok(!cards.some(c=>c.gender==='male'));
  const normal=newPlayer(true,id,null,true);
  assert.ok(![...normal.hand,...normal.deck,...normal.life.middle,normal.life.main].some(Strip.exclusive));
@@ -300,5 +300,36 @@ vm.runInContext(`
  battle(city.lanes[0],0,city,{type:'life',index:0},true);
  assert.equal(city.lanes[0].attackBonus,1);
  console.log('Hero City tests passed');
+}
+`,env);
+
+vm.runInContext(`
+{
+ const mm=i=>cloneCard(museumCards[i]);
+ assert.equal(testCollection.visiblePack('museum').length,25);
+ for(const gender of ['male','female','both']){
+   window.peppermintCurrentUser={id:'test',cardGender:gender,stripAllowed:true};
+   for(let i=0;i<20;i++){
+     const side=newPlayer(true,'museum',null,true,false,true);
+     assert.ok(side.avatar.id.startsWith('mm-'));
+     assert.ok(!Strip.childAvatar(side.avatar));
+     assert.ok(side.hand.some(x=>x.id===(rivalZodiacFighters[side.avatar.id]||side.avatar.id)));
+   }
+ }
+ const o=newPlayer(true,'museum'),e=newPlayer(true,'fairy-hunt');
+ Object.assign(match,{player:o,opponent:e,simulating:true,strip:false,formationMode:false,over:false,energy:10,turnSerial:4,turn:2,active:'player',fieldCard:null});
+ o.lanes=[mm(15),mm(20),null];o.destroyed=[mm(16),mm(17)];o.hand=[mm(3)];
+ assert.ok(Museum.play(o,o.hand[0],false));
+ assert.equal(o.lanes[0].attackBonus,2);
+ assert.equal(o.lanes[1].attackBonus,2);
+ o.lanes=[mm(17),mm(11),mm(15)];
+ destroyUnit(o,2,true);
+ assert.equal(o.lanes[1],null);
+ assert.equal(o.lanes[2].id,'mm-15');
+ assert.equal(o.lanes[0].attackBonus,1);
+ o.hand=[mm(24)];assert.ok(Museum.play(o,o.hand[0],false));
+ Museum.ai(o);assert.equal(o.hand[0].id,'mm-11');
+ assert.ok(!Museum.activate(o,match.fieldCard.card,true));
+ console.log('Museum tests passed');
 }
 `,env);

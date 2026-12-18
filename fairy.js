@@ -33,7 +33,7 @@ const FairyHunt=(()=>{
     if(id==='fh-5')units(o).filter(x=>fairy(x.card)).forEach(x=>addPermanentAttack(x.card,1,c.name));
     if(id==='fh-6'){
       const j=o.destroyed.findIndex(fairy);
-      if(j>=0){const [x]=o.destroyed.splice(j,1);o.hand.push(x);queueDrawAnimation(o,x)}
+      if(j>=0){const [x]=o.destroyed.splice(j,1);Museum.recovered(o,x,o.hand);o.hand.push(x);queueDrawAnimation(o,x)}
     }
     if(id==='fh-7'||id==='fh-10'){
       const side=id==='fh-7'?e:o;
