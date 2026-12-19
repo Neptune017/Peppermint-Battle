@@ -1,5 +1,5 @@
 const limbAtlas=new Image()
-limbAtlas.src='assets/academy-limbs.png'
+limbAtlas.src='assets/academy-limbs.png?v=2'
 const limbFrames=[
  [82,36,149,273],[386,100,169,162],[706,31,149,283],[1011,93,173,196],
  [68,361,175,229],[400,372,139,208],[663,405,237,147],[1014,393,168,175],
@@ -37,6 +37,15 @@ function limbPart(i,tint){
  return sprite
 }
 function limb(i,x,y,w,h,tint,flip=false,start=0,end=1){
+ if(!limbAtlas.complete||!limbAtlas.naturalWidth)return
+ if(!tint||tint===rose){
+  const [a,b,sw,sh]=limbFrames[i]
+  c.save();c.translate(x,y)
+  if(flip)c.scale(-1,1)
+  c.drawImage(limbAtlas,a,b+sh*start,sw,sh*(end-start),-w/2,0,w,h)
+  c.restore()
+  return
+ }
  const part=limbPart(i,tint)
  c.save();c.translate(x,y)
  if(flip)c.scale(-1,1)
@@ -72,11 +81,23 @@ function walkingLeg(k,side,dir,f,step,seat,tone){
 function uniformArm(k,side,seat,f,trim,tone){
  c.save()
  c.translate(side?-k*5:k*21,-56)
- c.rotate(seat?(side?-.72:k*.08):side?k*f*.65:k*(-.13+f*.08))
  const bath=room>=19
+ if(side){
+  // The entire profile faces right locally. boy() mirrors it for left travel.
+  const swing=k*f, bend=seat?.32:.12+.32*Math.max(0,-swing)
+  c.rotate((seat?-.72:swing*.65)+bend*.45)
+  const id=bath?8:0,w=bath?15:18,color=bath?tone:trim
+  const inset=k===1&&!bath?3:0
+  limb(id,0,-5+inset,w,19-inset,color,true,inset/32,19/32)
+  c.translate(0,12)
+  c.rotate(-bend)
+  limb(1,1,10,15,15,tone)
+  limb(id,0,-2,w,17,color,true,15/32)
+  c.restore()
+  return
+ }
+ c.rotate(seat?k*.08:k*(-.13+f*.08))
  limb(1,k,22,15,15,tone,k>0)
- // The profile vest already has a shoulder cap. Start under its lower edge.
- const inset=side&&k===1&&!bath?3:0
- limb(bath?8:0,0,-5+inset,bath?15:18,32-inset,bath?tone:trim,k>0,inset/32)
+ limb(bath?8:0,0,-5,bath?15:18,32,bath?tone:trim,k>0)
  c.restore()
 }

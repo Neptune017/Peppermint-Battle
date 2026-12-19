@@ -1,7 +1,7 @@
 let people=[],dialogue=null
 const talk=document.createElement('button')
 talk.style.cssText='position:fixed;bottom:clamp(12px,10dvh,90px);max-height:44dvh;overflow:auto;box-sizing:border-box;left:50%;transform:translateX(-50%);width:max-content;max-width:85vw;line-height:1.45;cursor:pointer;white-space:pre-line'
-const portraits={Peppermint:'peppermint',Dimitri:'academy-dimitri',Aemi:'aemi',Zoya:'zoya',Sabrina:'academy-sabrina',Horatio:'horatio',Dharma:'dharma',Amethyst:'amethyst'}
+const portraits={Rick:'ww-academy-rick',Peppermint:'peppermint',Dimitri:'academy-dimitri',Aemi:'aemi',Zoya:'zoya',Sabrina:'academy-sabrina',Horatio:'horatio',Dharma:'dharma',Amethyst:'amethyst'}
 const portrait=document.createElement('img'),speech=document.createElement('span')
 portrait.style.cssText='width:clamp(64px,12vw,110px);aspect-ratio:1;object-fit:cover;border:2px solid #eaba60;border-radius:14px;flex:none'
 portrait.alt='';portrait.hidden=true
@@ -104,6 +104,10 @@ function actors(dt,t){
  p.x=a;p.y=b;p.step+=dt*8
  }
  for(let p of [...people,{x,y,face,step}].sort((a,b)=>a.y-b.y)){
+ if(p.civil){
+  if(p.name!=='Rick')civilian(p,t)
+  continue
+ }
  if(p.name==='Peppermint')continue // Drawn behind the office desk
  if(p.local){if(p.patient)patientInBed(p,t);else boy(p,t);continue}
  if(p.name&&room>=15)upstairsCharacter(p,t)
@@ -115,7 +119,7 @@ function actors(dt,t){
  for(const p of people)if(p.line&&p!==dialogue)talkBubble(p,t,p===near)
 }
 function talkBubble(p,t,near){
- const lift=p.patient?99:p.name==='Peppermint'?169:['Patchy','Gummy'].includes(p.name)?106:145
+ const lift=p.name==='Rick'?162:p.patient?99:p.name==='Peppermint'?169:['Patchy','Gummy'].includes(p.name)?106:145
  c.save()
  c.translate(p.x,Math.max(24,p.y-lift+3*Math.sin(t*2.7+p.x)))
  const fill=near?'#ffe297':'#fffaf5'

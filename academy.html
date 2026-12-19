@@ -9,7 +9,8 @@ nav{display:none;position:absolute;bottom:15px;right:15px;grid-template-columns:
 </style>
 <canvas></canvas><header><small>PEPPERMINT ACADEMY</small><span></span></header><a href="./?menu"></a><footer></footer>
 <nav><i></i><button>▲</button><i></i><button>◀</button><button>▼</button><button>▶</button></nav>
-<script src="academy-limbs.js?v=3"></script><script src="academy-rest.js?v=head2"></script><script src="academy-dorms.js?v=bubble1"></script><script src="academy-floor.js?v=bubble1"></script><script src="academy-people.js?v=bubble1"></script>
+<script src="academy-limbs.js?v=5"></script><script src="academy-rest.js?v=head2"></script><script src="academy-dorms.js?v=bubble1"></script><script src="academy-floor.js?v=bubble1"></script><script src="academy-people.js?v=places1"></script>
+<script src="palmsky.js?v=places1"></script><script src="palmsky-places.js?v=3"></script>
 <script>
 const hu=localStorage.getItem('peppermint-battle-language')==='hu',names=hu?['Körfolyosó','Könyvtár','Orvosi rendelő','Belső udvar','Konyha','Étkező']:['Gallery','Library','Infirmary','Courtyard','Kitchen','Dining hall']
 document.documentElement.lang=hu?'hu':'en'
@@ -27,7 +28,10 @@ function grad(y,h,a,b){let g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,
 function label(t,x,y){c.font='bold 17px Georgia';c.textAlign='center';let w=c.measureText(t).width+30;box(x-w/2,y-17,w,32,ink,12,gold);c.fillStyle=cream;c.fillText(t,x,y+5)}
 names.push(names[0],...courses.map(([n])=>n+(hu?' tanterem':' classroom')))
 names.push(names[0],...(hu?['Fiúk hálóterme','Peppermint irodája','Lányok hálóterme','Fiúfürdő','Lányfürdő']:["Boys’ dorm","Peppermint’s office","Girls’ dorm","Boys’ bath","Girls’ bath"]))
+const academyHint=document.querySelector('footer').textContent
 function load(id){
+ document.querySelector('header small').textContent='PEPPERMINT ACADEMY'
+ document.querySelector('footer').textContent=academyHint
  let old=room;room=id;W=id?1240:1800;H=id===5?1040:id?880:1200;blocks=[];doors=[];seats=[]
  function door(i,a,b,d){doors.push({i,a,b,d})}
  function prop(type,a,b,w,h){blocks.push({type,a,b,w,h})
@@ -328,7 +332,7 @@ function boy({name,x,y,face,step,girl=false,skin,hair="#171521",iris="#171521",s
  if(girl)c.scale(.82,1)
  if(girl)shape("M-20 -99 Q-37 -86 -31 -66 Q-44 -45 -23 -40 L26 -40 Q36 -61 24 -90Z",hair,ink)
  for(let k of [-1,1]){
- if(limbAtlas.naturalWidth){walkingLeg(k,side,dir,f,step,seat,skin?.[1]);continue}
+ if(limbAtlas.complete&&limbAtlas.naturalWidth){walkingLeg(k,side,dir,f,step,seat,skin?.[1]);continue}
  if(room>=19){
  c.save();c.translate(side?k*2:k*10,-29)
  const swing=side?-k*f*.41:0
@@ -358,7 +362,7 @@ function boy({name,x,y,face,step,girl=false,skin,hair="#171521",iris="#171521",s
  }
  c.translate(0,seat?10:-Math.abs(f)*3)
  function arm(k){
- if(limbAtlas.naturalWidth)return uniformArm(k,side,seat,f,trim,skin?.[1])
+ if(limbAtlas.complete&&limbAtlas.naturalWidth)return uniformArm(k,side,seat,f,trim,skin?.[1])
  c.save();c.translate(side?-k*5:k*21,-56)
  c.rotate(seat?(side?-.72:k*.08):side?k*f*.65:k*(-.13+f*.08))
  oval(0,29,7,8,flesh(7),ink)
@@ -491,9 +495,12 @@ function footfall(){
 function move(dt){
  if(!held.length){step=0;return}
  face=held.at(-1);let [u,v]=dirs[face],a=x+u*dt*330,b=y+v*dt*330
+ if(placeTravel(a,b,v))return
+ if(room>HOME&&cityTravel(a,b,u))return
+ if(room<0&&room>HOME&&!cityWalk(-room-1,a,b)){step=0;return}
  if(useStairs(a,b,v))return
  for(let o of doors)if(v===o.d&&Math.abs(a-o.a)<52&&Math.abs(b-o.b)<22){doorSound();load(o.i);return}
- if(!clearPath(a,b)||seats.some(s=>s.busy&&Math.abs(a-s.x)<25&&Math.abs(b-s.y)<23)||people.some(p=>p.name&&Math.hypot(a-p.x,b-p.y)<42)){step=0;return}
+ if(((room>=0||room<=HOME)&&!clearPath(a,b))||seats.some(s=>s.busy&&Math.abs(a-s.x)<25&&Math.abs(b-s.y)<23)||people.some(p=>p.name&&Math.hypot(a-p.x,b-p.y)<42)){step=0;return}
  x=a;y=b
  let prev=step;step+=dt*14
  if(Math.floor((prev+Math.PI/2)/Math.PI)!==Math.floor((step+Math.PI/2)/Math.PI))footfall()
@@ -519,7 +526,19 @@ function frame(ms){
  c.resetTransform();c.fillStyle='black';c.fillRect(0,0,w,h)
  let z=Math.min(w/560,h/640,r*1.14)
  c.setTransform(z,0,0,z,w/2-x*z,h/2-(y-40)*z)
- scene(ms/1000);actors(dt,ms/1000);if(room>=19)water(ms/1000)
+ if(room<0){
+  z=Math.max(w/W,h/H,Math.min(w/680,h/740,r))
+  const left=Math.max(w-W*z,Math.min(0,w/2-x*z))
+  const top=Math.max(h-H*z,Math.min(0,h*.59-y*z))
+  c.setTransform(z,0,0,z,left,top)
+  if(room<=HOME)placeScene(ms/1000,dt)
+  else cityScene(ms/1000,dt)
+ }else{
+  scene(ms/1000)
+  if(room===0)portal(academyGate,ms/1000,'Palmsky City')
+  actors(dt,ms/1000)
+  if(room>=19)water(ms/1000)
+ }
  if(fade>0){c.resetTransform();c.fillStyle='rgba(0,0,0,'+fade+')';c.fillRect(0,0,w,h);fade-=dt*6}
  requestAnimationFrame(frame)
 }
