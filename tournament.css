@@ -15,7 +15,7 @@
 #battle-setup button:is(:hover,:focus-visible) img{filter:brightness(1.14)}
 #battle-setup small{padding:0 10px}
 #battle-setup button.setup-back{flex:0 0 100%;min-height:0;padding:9px;font-size:16px;display:flex;align-items:center;justify-content:center}
-#battle-setup>div:has(> :nth-child(5):last-child) button:not(.setup-back),#battle-setup>div:has(> :nth-child(3).setup-back) button:not(.setup-back){flex-basis:calc(50% - 6px);max-width:410px}
+#battle-setup>div:has(> :nth-child(4):last-child:not(.setup-back)) button:not(.setup-back),#battle-setup>div:has(> :nth-child(5):last-child) button:not(.setup-back),#battle-setup>div:has(> :nth-child(3).setup-back) button:not(.setup-back){flex-basis:calc(50% - 6px);max-width:410px}
 @media(max-width:760px){
  #deck-select-dialog[open]{padding:34px 12px 14px}
  #battle-setup button:not(.setup-back){flex-basis:calc(50% - 6px);font-size:16px}

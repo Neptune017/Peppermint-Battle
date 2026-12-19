@@ -117,7 +117,7 @@ function setup(stage=0){
  const hu=localStorage.getItem('peppermint-battle-language')==='hu';
  panel.querySelector('h2').textContent=(hu?['Hogyan szeretnél játszani?','Válassz játékmódot','Válassz bajnoksági szabályokat']:['Choose how to play','Choose a mode','Choose tournament rules'])[stage];
  if(hu)panel.querySelector('.eyebrow').textContent=['CSATA ELŐTT',custom?'SAJÁT PAKLI':'KÉSZ PAKLI','BAJNOKSÁG • 8 PAKLI'][stage];
- const artwork={'Custom deck':'custom','Prebuilt deck':'prebuilt',Tutorial:'tutorial',Standard:'standard',Formation:'formation',Strip:'strip','Formation + Strip':'hybrid',Tournament:'tournament'};
+ const artwork={'Explore the Academy':'academy','Custom deck':'custom','Prebuilt deck':'prebuilt',Tutorial:'tutorial',Standard:'standard',Formation:'formation',Strip:'strip','Formation + Strip':'hybrid',Tournament:'tournament'};
  function option(name,desc,run){
  const b=document.createElement('button'),art=artwork[name];
  b.type='button';
@@ -125,9 +125,10 @@ function setup(stage=0){
  const img=document.createElement('img');img.alt='';img.dataset.modeArt=art;setModeImage(img);b.append(img);
  }else b.className='setup-back';
  const title=document.createElement('strong'),detail=document.createElement('small');
- const labels=hu&&{
+ const labels=hu&&(art||name==='Back')&&{
  custom:['Saját pakli','Játssz az összegyűjtött lapjaiddal.'],
  prebuilt:['Kész pakli','Válassz kész paklit a VS képernyőn.'],
+ academy:['Akadémia felfedezése','Járd be a három emeletet, és beszélgess az akadémia lakóival.'],
  tutorial:['Oktatójáték','Ismerd meg a játékot lépésről lépésre.'],
  standard:['Normál','Pusztítsd el az ellenfél utolsó életkártyáját.'],
  formation:['Formáció','12 kör után a nagyobb támadóerő nyer.'],
@@ -143,6 +144,7 @@ function setup(stage=0){
  option('Custom deck','Play with cards you’ve collected.',()=>{custom=true;setup(1)});
  option('Prebuilt deck','Choose a ready-to-play deck on the VS screen.',()=>{custom=false;setup(1)});
  option('Tutorial','Learn the game step by step.',()=>{custom=false;vs('tutorial')});
+ option('Explore the Academy','Explore three floors and meet the academy residents.',()=>location.href='./academy.html');
  return;
  }
  function vs(mode){
