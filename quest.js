@@ -419,6 +419,7 @@ function conversation(script,done){
 }
 function pause(){
  let opts={[(hu?'Folytatás':"Continue")]:null,[L('Ruhatár','Wardrobe')]:wardrobe,[(hu?'Partnercsere':"Change partner")]:partnerMenu}
+ if(room===-13)opts[L('Vissza a mentési pontra','Return to checkpoint')]=resetSea
  if(room===-7&&!storage)opts[(hu?'Térkép':"Map")]=floorMap
  opts[(hu?'Pakliszerkesztő':"Deck editor")]=()=>parent.location.href='./?menu&editor'
  opts[(hu?'Főmenü':"Main menu")]=()=>parent.location.href='./?menu'
@@ -431,6 +432,7 @@ const principalNear=()=>room===17&&Math.hypot(x-700,y-356)<205
 const collection=parent.peppermintCollection
 const prizes=parent.explorationCards().map((card,i)=>{
  const art=new Image();art.src=card.art
+ if(i===3)return {card,art,u:662,v:540}
  if(i===2)return {card,art,u:883,v:363}
  return {card,art,u:i?px(8)-112:762,v:i?px(0)+18:1015}
 })
@@ -441,7 +443,7 @@ syncPrizes()
 parent.addEventListener('peppermint-collection-change',syncPrizes)
 window.addEventListener('pagehide',()=>parent.removeEventListener('peppermint-collection-change',syncPrizes))
 function prizeHere(){
- const item=room===-10&&story.tea>=4?prizes[2]:room===0?prizes[0]:room===-7&&storage?prizes[1]:null
+ const item=room===-12&&story.island>=4?prizes[3]:room===-10&&story.tea>=4?prizes[2]:room===0?prizes[0]:room===-7&&storage?prizes[1]:null
  return item&&!item.owned?item:null
 }
 function nearPrize(){
@@ -474,10 +476,12 @@ function takePrize(item){
 
 window.campaignRoom=()=>room
 function challengeNear(){
+ if(beachChase()&&Math.hypot(x-768*cityScale,y-842*cityScale)<115)return 'Chase'
  if(room===-7&&storage&&x<px(8)-18&&parent.canChallengePartner(story,'Fritz'))return 'Fritz'
  if(room===16&&dormResident&&nearby()===dormResident&&parent.canChallengePartner(story,'Dimitri'))return 'Dimitri'
 }
 function offerDuel(name){
+ if(name==='Chase')return speak(name,L('Most a teljes Island Paradise paklimat hoztam. Játszunk?','I brought my full Island Paradise deck. Play a round?'),{[L('Kihívás','Challenge')]:()=>parent.challengePartner(window,name),[L('Később','Later')]:null})
  const fritz=name==='Fritz'
  const line=fritz?L('Clary vigyáz a boltra. Van kedved megmérkőzni a teljes Living Toy paklimmal?','Clary is watching the shop. Want to face my full Living Toy deck?'):L('Most az asztal másik oldalán ülök. Készen állsz a teljes Winter Ball paklimra?','This time I’m on the other side of the table. Ready for my full Winter Ball deck?')
  const old=portraits[name]
@@ -486,15 +490,18 @@ function offerDuel(name){
  portraits[name]=old
 }
 function questInteract(){
- const voice=!dialogue&&!homeUse&&localSpeaker()
+ const voice=!atGym(x,y)&&!challengeNear()&&!dialogue&&!homeUse&&localSpeaker()
  if(voice){speak(...voice,{[(hu?'Rendben':"OK")]:null});return true}
  if(!dialogue&&nearPrize()){takePrize(nearPrize());return true}
  if(dialogue)return false
  const challenger=challengeNear();if(challenger){offerDuel(challenger);return true}
  if(nearShop()){speak('Zesty',(hu?'Megnézed az új csomagokat?':"Want to check out the new packs?"),{[L('Kártyabolt','Card Shop')]:()=>parent.location.href='./?menu&shop',[(hu?'Később':"Later")]:null});return true}
+ if(room<=-12){seaAction();return true}
+ if(atGym(x,y)){enterGym();return true}
  if(room<=-8){const guest=plazaVoice(),door=mallDoor();if(guest)speak(guest.name,guest.line,{[L('Rendben','OK')]:null});else if(door)door[1]();return true}
  if(principalNear()){
- if(story.tea===4){story.tea=5;commit();conversation([['Peppermint',L('Köszönöm a teafüvet! Dimitri, megmentettétek a délutáni teát.','Thank you for the tea leaves! Dimitri, you saved afternoon tea.')],['Dimitri',L('Ezúttal esküvői torta nélkül, ha lehet.','No wedding cake this time, please.')]]);return true}
+ if(story.tea===5){seaBrief();return true}
+ if(story.tea===4){story.tea=5;commit();conversation([['Peppermint',L('Köszönöm a teafüvet! Dimitri, megmentettétek a délutáni teát.','Thank you for the tea leaves! Dimitri, you saved afternoon tea.')],['Dimitri',L('Ezúttal esküvői torta nélkül, ha lehet.','No wedding cake this time, please.')]],seaBrief);return true}
  if(story.tea){speak('Peppermint',teaTask(),{OK:null});return true}
  if(!story.stage)conversation([['Peppermint',(hu?'Gyere csak beljebb! Épp a névsort nézem. Az idei csapatunkból még hiányzik pár ember.':"Come on in! I was just checking the roster. We’re a few players short this year.")],['Te',(hu?'Szeretnéd, hogy körbekérdezzek az Akadémián?':"Should I ask around the Academy?")],['Peppermint',(hu?'Most kicsit messzebbre küldenélek. Palmsky Cityben sok tehetséges kártyás él, aki még nem is hallott rólunk.':"I’d like you to go a little farther. Palmsky City is full of talented players who have never even heard of us.")],['Te',(hu?'Kit keressek először?':"Who should I look for first?")],['Peppermint',(hu?'Fritzet. A Toy Land játékboltban szokott segíteni a nővérének. Kérdezd meg, volna-e kedve csatlakozni!':"Fritz. He helps his sister at Toy Land. Ask if he’d like to join us!")],['Peppermint',(hu?'Megnyitom neked a földszinti portált. A túloldalon indulj egyenesen észak felé a játékbolthoz.':"I’ll open the ground-floor portal. Head straight north on the other side to reach the toy shop.")]],()=>{story.stage=1;commit()})
  else conversation([['Peppermint',story.stage===4?(hu?'Örülök, hogy Clary biztonságban van. Fritznek már félretettem egy helyet.':"I’m glad Clary is safe. I’ve already saved Fritz a spot."):(hu?'A földszinti portál nyitva áll. A Toy Landet a túloldalon, az utca északi oldalán találod.':"The ground-floor portal is open. Toy Land is at the north end of the street on the other side.")]])
@@ -506,6 +513,7 @@ function questInteract(){
 window.addEventListener('keydown',e=>{
  if(modal.open){e.stopImmediatePropagation();if(welcoming&&e.code==='Escape'){e.preventDefault();return}if(e.code==='Escape'){e.preventDefault();modal.close()}else if(e.code==='Space'&&!e.repeat){e.preventDefault();(modal.querySelector('button:focus')||modal.querySelector('button'))?.click()}return}
 
+ if(room===-13&&e.code==='Tab'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)switchSea();return}
  if(room===-11&&['KeyU','KeyR','KeyH'].includes(e.code)){e.stopImmediatePropagation();if(!e.repeat)iceControl(e.code);return}
  if(e.repeat&&['Escape','Space','KeyM','KeyU','KeyH'].includes(e.code)){e.stopImmediatePropagation();return}
  if(room===-7&&!storage&&['KeyM','KeyU','KeyH'].includes(e.code)){e.code==='KeyM'?floorMap():e.code==='KeyH'?toggleGuide():undoGear();e.stopImmediatePropagation();return}
@@ -515,8 +523,11 @@ function questFrame(){
  let msg=teaTask()||tasks[story.stage],id=closeFixture()
  if(room===-4&&story.tea===1)msg=L('↑ Pláza a park északi oldalán','↑ Plaza on the north side of the park')
  if(room===-8)msg=L('Jobbra a lépcső → 2F','Stairs to the right → 2F')
- if(room<=-8){const door=mallDoor();if(door)msg='Space • '+door[0];if(room===-11)msg=iceHint||L('Csússz Magnushoz • H tipp • U vissza • R újra','Slide to Magnus • H hint • U undo • R reset')}
+ if(room<=-8&&room>=-11){const door=mallDoor();if(door)msg='Space • '+door[0];if(room===-11)msg=iceHint||L('Csússz Magnushoz • H tipp • U vissza • R újra','Slide to Magnus • H hint • U undo • R reset')}
  if(plazaVoice())msg='Space • '+plazaVoice().name
+ if(room<=-12)msg=seaHint()
+ if(atGym(x,y))msg='Space • Gym Shark'
+ if(beachChase()){seaActor('Chase',768*cityScale,842*cityScale,2,performance.now()/1000,0);talkBubble({x:768*cityScale,y:842*cityScale},performance.now()/1000,false)}
  if(nearShop())msg=L('Szóköz • Zesty – Kártyabolt','Space • Zesty – Card Shop')
  if(principalNear())msg='Space • Peppermint'
  if(id)msg='Space • '+id
@@ -530,7 +541,7 @@ function questFrame(){
  const challenger=challengeNear();if(challenger)msg='Space • '+challenger+L(' – Kihívás',' – Challenge')
  drawPrize();if(nearPrize())msg=(hu?'Space • Kártya felvétele · ':"Space • Pick up card · ")+nearPrize().card.title
  cityVoices(performance.now()/1000)
- const voice=!homeUse&&localSpeaker();if(voice)msg='Space • '+(voice[0]||(hu?'Beszélgetés':'Talk'))
+ const voice=!atGym(x,y)&&!challenger&&!homeUse&&localSpeaker();if(voice)msg='Space • '+(voice[0]||(hu?'Beszélgetés':'Talk'))
  if(hu)msg=msg.replaceAll('Space','Szóköz');if(hud.textContent!==msg)hud.textContent=msg
 }
 let partnerRoom=null,partnerTrail=[],companion=null,welcoming=false
@@ -543,6 +554,7 @@ function welcome(){
 function partnerFrame(t,hero){
  if(story.stage<4||room===-7)return hero()
  if(story.uniform)portraits.Fritz='academy-fritz'
+ if(room===0&&withChase()&&story.island===4&&!story.afterSea&&!modal.open)chaseWelcome()
  if(room>=0&&!welcoming&&!modal.open){if(!story.welcomed)welcome();else if(!story.tea)teaRequest()}
  if(story.solo)return hero()
  if(room===HOME){partnerRoom=HOME;allyArt(408,584,2,t,0);talkBubble({x:408,y:584},t,!!localSpeaker());hero();return}
@@ -605,9 +617,10 @@ function syncDorm(enter=false){
  people=people.filter(p=>p.name!=='Dimitri')
  if((story.solo||!wearingD())&&dormResident)people.push(dormResident)
 }
-function partnerSkin(){return wearingD()?['#ba694b','#ffbb81']:['#ac5a3d','#ffc18b']}
+function partnerSkin(){return withChase()?['#ba6045','#f5a570']: wearingD()?['#ba694b','#ffbb81']:['#ac5a3d','#ffc18b']}
 function bathHead(d){
  const view=d===0?2:d%2?1:0
+ if(withChase()){c.save();c.translate(0,-80);seaHead('Chase',d);c.restore();return}
  if(wearingD()){c.save();if(view===1)c.scale(-1,1);dimitriHead(view,false);c.restore()}
  else if(rig.naturalWidth)c.drawImage(rig,...crops[view][0],-31,-111,62,62)
 }
@@ -642,6 +655,11 @@ function costume(row,u,v,d,t,stride=0,academy=false,holding=false){
   else piece(5,x,-33,bear?24:21,38,r,toy?k:-k)
  }
  function arm(k){
+  if(row===4){
+   if(side&&k<0)return
+   piece(4,side?0:11*k,-61,21,39,side?k*s*.46:-k*.23,-k)
+   return
+  }
   const x=side?k*2:k*(bear?25:knight?16:18),angle=side?k*s*.6:-k*(.12+s*.13)
   if(academy){
    if(holding&&k===-1)return
@@ -653,6 +671,14 @@ function costume(row,u,v,d,t,stride=0,academy=false,holding=false){
   else piece(4,x,-59,bear?24:20,40,angle,side?(toy?-1:1):-k)
  }
  function body(){
+  if(row===4){
+   // Cut the bodice at the sash, excluding the fixed sleeves and peplum.
+   c.save();if(side)c.scale(.77,1)
+   c.translate(-22,-71);c.scale(.20,.20)
+   c.clip(new Path2D('M75 14 H145 L144 50 Q175 87 154 118 L148 147 L154 165 Q112 180 66 165 L73 147 L65 118 Q43 87 76 50Z'))
+   c.drawImage(winterAtlas,714,992,232,248,0,0,232,248)
+   c.restore();return
+  }
   if(academy){
    if(side){
     c.save();c.beginPath();c.rect(-12,-69,11,42);c.clip();part(dormAtlas,dormCuts[5],0,-65,23,42);c.restore()
@@ -664,16 +690,36 @@ function costume(row,u,v,d,t,stride=0,academy=false,holding=false){
   else piece(3,0,-66,bear?64:knight?49:45,46)
  }
  if(!side&&!back&&!academy&&(knight||row===2)){
+  shape('M-16 -43 L16 -43 L21 -12 Q0 -7 -21 -12 Z',grad(-43,33,knight?'#6575aa':'#132d63',knight?'#c5cef0':'#315eb2'),gold)
   for(let k of [-1,1]){c.save();c.scale(k,1);shape('M9 -44 Q17 -49 18 -34 L26 -8 L12 -14 Z',knight?'#f8f5ff':'#3055a8',gold);c.restore()}
  }
- leg(-1)
- if(!side)leg(1)
+ if(row!==4){
+  leg(-1)
+  if(!side||knight)leg(1)
+ }
  c.translate(0,b)
- if(row===4){shape('M-16 -48 L-39 -4 Q0 6 39 -4 L16 -48Z','#fdf7ff',ink);oval(0,-6,39,4,'#c7e0fa')}
+ if(row===4){
+  c.save()
+  if(side)c.scale(.86,1)
+  const skirt='M-8 -39 C-19 -34 -31 -32 -36 -14 Q-42 -5 -35 -3 Q-19 3 0 1 Q23 3 36 -4 Q41 -6 36 -14 C31 -32 19 -34 8 -39 Z'
+  shape(skirt,grad(-46,49,'#b4b1ce','#fffafa'),'#49334e')
+  c.clip(new Path2D(skirt))
+  for(let i=-3;i<=3;i++){
+   c.save();c.translate(i*8,-7);c.rotate(i*.13)
+   shape('M-3 -32 Q-1 -14 -6 0 Q0 4 6 0 Q1 -15 3 -32',grad(-32,35,'#c7c7e0','#fffaf6'))
+   c.restore()
+  }
+  for(let i=-4;i<=4;i++){
+   const h=-6-i*i*.21
+   oval(i*8,h,4.6,3,'#fcf5ff','#b4a1ba');oval(i*8,h-3,1.5,1.5,gold)
+  }
+  shape('M-29 -27 Q-13 -13 0 -29 Q13 -13 29 -27 Q13 -9 0 -23 Q-13 -9 -29 -27','#768cca')
+  c.restore()
+ }
  arm(-1)
  if(back)arm(1)
  body()
- if(side){
+ if(side&&!knight&&row!==4){
   c.save();c.beginPath();c.rect(-40,-31,80,40);c.clip();leg(1);c.restore()
  }
  if(!back)arm(1)
@@ -682,7 +728,7 @@ function costume(row,u,v,d,t,stride=0,academy=false,holding=false){
   // The face sits to the right of the plume in the front view.
   const [offset,width,height]=[[-10,84,81],[7,86,81],[0,69,76]][view]
   piece(view,offset,-52-height,width,height)
- }else if(toy)piece(view,side?1:0,-125,64,72)
+ }else if(toy)piece(view,[-4,-2,-2][view],-125,64,72)
  else piece(view,0,-113,62,61)
  c.restore()
 }
@@ -699,7 +745,7 @@ function populatePlaza(){
  for(let [j,u] of [260,1060].entries())plazaGuests.push({name:L('Teázó ember','Man drinking tea'),n:j?5:3,x:u,y:450,d:0,phase:0,seated:true,line:j?null:chat[1]})
 }
 function plazaVoice(){
- return room<=-8&&!magic()&&plazaGuests.find(p=>p.line&&Math.hypot(p.x-x,p.y-y)<142)
+ return room>=-11&&room<=-8&&!magic()&&plazaGuests.find(p=>p.line&&Math.hypot(p.x-x,p.y-y)<142)
 }
 function plazaFloor(){
  const shade=c.createLinearGradient(0,225,0,H)
@@ -735,12 +781,14 @@ function plazaActors(t,dt){
 }
 function allyArt(u,v,d,t,stride){
  if(room===19)return drawBoy({name:'BathAlly',skin:partnerSkin(),x:u,y:v,face:d,step:stride},t)
+ if(withChase())return seaActor('Chase',u,v,d,t,stride,story.dressC?'academy':'')
  if(wearingD())costume(2,u,v,d,t,stride,story.dressD)
  else puppet([2,1,0,1][d],u,v,t,stride,d===1)
 }
 function wardrobe(){
+ if(room===-13)return panel('Island Paradise',L('A próba után újra átöltözhetsz.','You can change again after the trial.'),{OK:null})
  const opts={}
- for(const [id,title,ok] of [['academy','Academy',true],['toy','Living Toy',story.stage>=2],['winter','Winter Ball',story.tea>=2]]){
+ for(const [id,title,ok] of [['academy','Academy',true],['toy','Living Toy',story.stage>=2],['winter','Winter Ball',story.tea>=2],['island','Island Paradise',story.island>=2]]){
   if(ok)opts[(id===(story.outfit||'academy')?'✓ ':'')+title]=()=>{story.outfit=id;commit()}
  }
  opts[L('Partner','Partner')]=partnerMenu
@@ -748,13 +796,15 @@ function wardrobe(){
  panel(L('Ruhatár','Wardrobe'),L('Válassz ruhát a főhősnek.','Choose your outfit.'),opts)
 }
 function partnerMenu(){
- const opts={},active=story.solo?L('Egyedül','Solo'):wearingD()?'Dimitri':'Fritz'
+ if(room===-13)return panel('Chase',L('A szigeten együtt kell maradnotok.','Stay together on the island.'),{OK:null})
+ const opts={},active=story.solo?L('Egyedül','Solo'):withChase()?'Chase':wearingD()?'Dimitri':'Fritz'
  function choice(name,theme){
   for(const outfit of ['Academy',theme]){
    const uniform=outfit==='Academy',isD=name==='Dimitri'
-   const current=active===name&&uniform===!!(isD?story.dressD:story.uniform)
+   if(name==='Chase'&&uniform&&story.island<5)continue
+   const current=active===name&&uniform===!!(name==='Chase'?story.dressC:isD?story.dressD:story.uniform)
    opts[(current?'✓ ':'')+name+' · '+outfit]=()=>{
-    story.solo=false;story.partner=name;if(isD)story.dressD=uniform;else story.uniform=uniform
+    story.solo=false;story.partner=name;if(name==='Chase')story.dressC=uniform;else if(isD)story.dressD=uniform;else story.uniform=uniform
     partnerRoom=null;syncDorm();setPortraits();commit()
    }
   }
@@ -762,22 +812,23 @@ function partnerMenu(){
  if(story.stage>=2){
   opts[(story.solo?'✓ ':'')+L('Egyedül','Solo')]=()=>{story.solo=true;partnerRoom=null;syncDorm();setPortraits();commit()}
   if(story.tea<4||!story.tea){
-   const name=wearingD()?'Dimitri':'Fritz'
+   const name=withChase()?'Chase':wearingD()?'Dimitri':'Fritz'
    opts[(story.solo?'':'✓ ')+name]=()=>{story.solo=false;partnerRoom=null;syncDorm();setPortraits();commit()}
   }
  }
- if(story.tea>=4){choice('Fritz','Dollmaster');choice('Dimitri','Winter Ball')}
+ if(story.tea>=4){choice('Fritz','Dollmaster');choice('Dimitri','Winter Ball');if(story.island>=4)choice('Chase','Island Paradise')}
  opts[L('Vissza','Back')]=pause
  panel(L('Partnercsere','Change partner'),story.stage<2?L('Még nincs partnered.','No partner yet.'):L('Jelenlegi partnered: ','Current partner: ')+active,opts)
 }
 function setPortraits(){
- Object.assign(portraits,{Magnus:'wb-magnus',Rebeccah:'wb-rebeccah',Dimitri:!story.solo&&wearingD()&&!story.dressD?'wb-dimitri':'academy-dimitri',Fritz:story.uniform?'academy-fritz':'lt-fritz'})
+ Object.assign(portraits,{Chase:withChase()&&story.dressC?'ip-academy-chase':'ip-chase',Brody:'ip-brody',Magnus:'wb-magnus',Rebeccah:'wb-rebeccah',Dimitri:!story.solo&&wearingD()&&!story.dressD?'wb-dimitri':'academy-dimitri',Fritz:story.uniform?'academy-fritz':'lt-fritz'})
 }
 function teaRequest(){
  story.tea=1;commit()
  conversation([['Peppermint',L('Még egy szívességet kérnék. Dimitri teafűért indult a Palmsky Plázába, de azóta sem ért vissza.','One more favour. Dimitri went to Palmsky Plaza for loose-leaf tea and hasn’t come back.')],['Te',L('Merre keressem?','Where should I look?')],['Peppermint',L('A Városi parknál menj be a plázába. Az emeleten van a Cinnamon Roll. Segíts neki hazahozni a teafüvet!','Enter the mall by City Park. Cinnamon Roll is upstairs. Please help him bring the tea back!')]])
 }
 function teaTask(){
+ if(story.tea===5)return seaTask()
  return [null,L('Városi park • Pláza → emelet → Cinnamon Roll','City Park • Plaza → upstairs → Cinnamon Roll'),L('Vezesd át Dimitrit a jégen!','Guide Dimitri across the ice!'),L('Cinnamon Roll • Hívd ki Magnust!','Cinnamon Roll • Challenge Magnus!'),L('Vidd a teafüvet Peppermint irodájába!','Bring the tea to Peppermint’s office!'),L('A tea elkészült • Esc – Ruhatár','Tea is served • Esc – Wardrobe')][story.tea]
 }
 function cafeEvent(){
@@ -943,7 +994,367 @@ function mallScene(t,dt){
  if(frozen||ice)for(let i=0;i<88;i++)oval((i*179+15*Math.sin(i+t))%W,(i*73+35*t)%H,2,2,'#ffffffbc')
  if(!ice&&!magic())plazaActors(t,dt);else boy({x,y,face,step},t)
 }
+const seaSheets=['heads','body','parts'].map(file=>{const im=new Image();im.src='sea-'+file+'.png';return im})
+const seaHeads=[
+ [[75,14,302,382],[438,16,374,383],[870,16,318,382]],
+ [[56,405,342,424],[419,405,394,424],[844,405,353,424]],
+ [[46,843,351,403],[434,843,368,403],[854,843,349,403]]
+]
+const seaBodies=[
+ [[37,12,386,400],[466,12,323,400],[823,12,395,400]],
+ [[74,423,324,407],[494,423,242,407],[858,423,329,407]],
+ [[48,838,369,389],[483,838,270,389],[834,838,378,389]],
+ [[48,21,379,392],[510,21,241,392],[823,21,391,392]]
+]
+function seaPart(sheet,crop,u,v,w,h){
+ if(seaSheets[sheet].naturalWidth)c.drawImage(seaSheets[sheet],...crop,u,v,w,h)
+}
+function seaFace(row,view){
+ const width=view===1?61:row===1?55:51
+ seaPart(0,seaHeads[row][view],-width/2,-37,width,63)
+}
+function seaRaster(row,u,v,d,t,stride,mode){
+ const swim=mode==='swim',uniform=mode==='academy',mc=row===0,side=d%2,view=d===0?2:side?1:0,s=Math.sin(stride||0),w=uniform?(side?42:60):side?(mc?45:36):mc?58:row===2?57:50
+ c.save();c.translate(u,v);if(d===1)c.scale(-1,1)
+ oval(0,0,31,7,'#102b4845')
+ if(swim){
+  c.translate(0,13+Math.sin(t*4)*3);c.rotate(.27)
+  c.save();c.translate(0,-39);c.rotate(.33*Math.sin(t*6));seaPart(2,[842,836,322,386],-19,-5,50,59);c.restore()
+ }else for(let j of [-1,1]){
+  c.save();c.translate(j*(side?3:uniform?9:11),-34);c.rotate(j*s*.41)
+  if(uniform){
+   box(-6,0,12,32,'#33283e',4,'#211b2e');box(-7,27,side?18:14,8,'#201929',4)
+  }else{
+   if(!side&&j===1)c.scale(-1,1)
+   const cut=mc?(side?[901,427,216,391]:[536,427,163,391]):side?[505,839,217,398]:[160,839,152,398]
+   if(mc)seaPart(2,cut,-9,-3,side?22:18,39)
+   else{
+    // Attach the thigh under the hem and overlap the knee.
+    const [sx,sy,sw,sh]=cut
+    const l=side?-12:-11,wide=side?27:22
+    seaPart(2,[sx,sy,sw,96],l,0,wide,16)
+    seaPart(2,[sx,sy+94,sw,sh-94],l,15,wide,21)
+   }
+  }
+  c.restore()
+ }
+ c.translate(0,1.1*Math.sin(t*3)-Math.abs(s)*1.8)
+ const sleeved=mc||uniform
+ function arm(j){
+  c.save();c.translate(side?-4:j*(sleeved?20:w*.39),-64)
+  c.rotate(j*(swim?1.1+.44*Math.sin(t*5):.1-s*.52))
+  if(side?j<0:j>0)c.scale(-1,1)
+  seaPart(2,[137,428,173,388],-11,-6,23,46)
+  if(sleeved){
+   const sleeve=uniform?[62,89,116,137]:[49,78,138,140]
+   c.save();c.beginPath();c.ellipse(0,4,10,11,0,0,7);c.clip()
+   seaPart(uniform?2:1,sleeve,-11,-7,23,23);c.restore()
+  }
+  c.restore()
+ }
+ if(side)arm(-1)
+ const cut=seaBodies[uniform?3:row][view]
+ c.save()
+ if(sleeved&&!side){
+  c.beginPath();c.rect(-18,-80,36,32);c.rect(-36,-48,72,28);c.clip()
+ }
+ seaPart(uniform?2:1,swim?[cut[0],cut[1],cut[2],300]:cut,-w/2,-79,w,swim?43:56)
+ c.restore()
+ if(uniform&&side){
+  shape('M7 -63 Q18 -62 17 -49 L16 -35 L6 -36 Z',grad(-63,29,'#494058','#211c2b'),'#160e22')
+  shape('M8 -61 L10 -61 L8 -39 L16 -37 L16 -35 L6 -37Z','#f4bd4e')
+ }
+ if(!side)arm(-1)
+ arm(1)
+ if(swim)oval(0,-25,31,5,'#8de8eb66')
+ c.translate(0,row===2?-92:-96);seaFace(row,view);c.restore()
+}
+
+// Gym Shark and the shipwreck
+function withChase(){return !story.solo&&story.partner==='Chase'&&story.island>=2}
+function beachChase(){return room===-3&&parent.canChallengePartner(story,'Chase')}
+function atGym(a,b){return room===-2&&Math.abs(a/cityScale-220)<82&&b/cityScale<549}
+function seaTask(){
+ if(!story.island)return L('Beszélj Pepperminttel az irodában!','Visit Peppermint in her office.')
+ if(story.island<4)return L('Gym Shark • az állomástól balra','Gym Shark • left of the train station')
+ if(story.island===4)return L('Kísérd Chase-t az Akadémiára!','Take Chase to the Academy!')
+ return L('Chase • A strandon kihívhatod, ha nem kísér.','Chase • Challenge him on the beach when he is off your team.')
+}
+function seaBrief(){
+ if(story.island)return speak('Peppermint',seaTask(),{OK:null})
+ story.island=1;commit()
+ conversation([['Peppermint',L('Találtam két lehetséges akadémiai jelöltet a Gym Sharkban. Chase és Brody minden edzés után párbajoznak.','I found two potential Academy recruits at Gym Shark. Chase and Brody duel after every workout.')],['Te',L('Merre találom az edzőtermet?','Where is the gym?')],['Peppermint',L('A pályaudvartól balra. Nézd meg, hogyan játszanak együtt!','Left of the station. See how they play together!')]])
+}
+function chaseWelcome(){
+ story.island=5;story.dressC=true;setPortraits();commit()
+ conversation([['Peppermint',L('Üdv az Akadémián, Chase! A szabó külön zsebet varrt a napszemüvegednek.','Welcome to the Academy, Chase! The tailor added a pocket for your sunglasses.')],['Chase',L('Akkor már csak egy medence kell az edzésekhez!','Now all I need is a pool for practice!')]])
+}
+const reefs=['4:1','4:2','4:3','4:5','4:6','4:7','4:8','4:9','8:1','8:2','8:3','8:4','8:5','8:6','8:8','8:9','13:1','13:3','13:4','13:5','13:6','13:7','13:8','13:9','6:3','7:3','9:6','10:6','12:3','15:3','15:4','15:5','2:5','2:6','16:8','17:8']
+const sand=['2:8','3:8','3:7','3:6','3:5','3:4','4:4','5:4','5:5','5:6','6:6','6:7','6:8','7:8','7:7','8:7','9:7','10:7','11:7','11:6','11:5','11:4','10:4','10:3','10:2','11:2','12:2','13:2','14:2','14:3','14:4','14:5','14:6','15:6','16:6','16:7','17:7','17:6','17:5']
+const buoys=[[5,2],[10,8],[16,2]],pearls=[[6,6],[11,4],[16,7]],coord=i=>i*88+44
+let seaPlayers,swimmer=false,high=true,seaNotice='',seaUntil=0
+function seaCell(u,v){return [Math.floor(u/88),Math.floor(v/88)]}
+function onSpot(p){return p&&Math.hypot(x-coord(p[0]),y-coord(p[1]))<56}
+function resetSea(){
+ const k=story.pearls||0
+ high=k<3;swimmer=false
+ seaPlayers=[k?pearls[k-1]:[2,8],k?buoys[k-1]:[1,8]].map(([i,j])=>({x:coord(i),y:coord(j),face:2}))
+ x=seaPlayers[0].x;y=seaPlayers[0].y
+}
+function switchSea(){
+ seaPlayers[+swimmer]={x,y,face};swimmer=!swimmer
+ ;({x,y,face}=seaPlayers[+swimmer]);held=[];step=0;seaUntil=0
+}
+function seaNote(line){seaNotice=line;seaUntil=performance.now()+2400}
+let waveStart=0
+function enterGym(locker=false){
+ if(!story.island){speak(L('Edző','Trainer'),L('Zártkörű edzés. Nézz vissza később!','Private training. Come back later!'),{OK:null});return}
+ const first=story.island===1
+ if(first)waveStart=performance.now()
+ blocks=[];doors=[];people=[];seats=[];resting=null;dialogue=null;talk.hidden=true
+ room=story.island<4?-13:locker?-14:-12;partnerRoom=null;held=[];face=0;step=0;fade=1
+ W=room===-13?1672:1320;H=room===-13?968:880;x=660;y=754
+ document.querySelector('header small').textContent=room===-13?'ISLAND PARADISE':'GYM SHARK'
+ document.querySelector('header span').textContent=room===-13?L('Hajótöröttek','Shipwreck Bay'):locker?L('Öltöző','Locker room'):L('Edzőterem','Gym')
+ document.querySelector('footer').textContent=room===-13?L('Tab • Karakterváltás    Szóköz • Használat','Tab • Change character    Space • Interact'):L('↓ Kijárat','↓ Exit')
+ if(room===-13){
+  Object.assign(story,{island:first?2:story.island,partner:'Chase',solo:false,outfit:'island',pearls:story.pearls||0})
+  resetSea();commit();setPortraits()
+  if(first)conversation([['Te',L('Az előbb még futópadok voltak itt. Most meg egy hajóroncs?!','Those were treadmills a second ago. Is that a shipwreck?!')],['Chase',L('Brody hibája! Mondtam, hogy ne játssza ki azt a lapot edzés közben. A hullám a sziget másik végébe sodorta.','This is Brody’s fault! I told him not to play that card during training. A wave swept him to the far side of the island.')],['Chase',L('Csak ő tud hazajuttatni. Dagálykor odaúszom a világító bójához. Ha meghúzom, előbukkan a homokpad.','Only he can get us home. At high tide I can swim to the glowing buoy. Pulling it exposes a sandbar.')],['Te',L('Én pedig összeszedem a három gyöngyöt. Tab a váltáshoz, Szóköz a bójánál és a gyöngynél.','I’ll collect the three pearls. Tab switches characters. Press Space at each buoy and pearl.')]])
+ }else if(story.afterSea){
+  story.afterSea=false;commit();setPortraits()
+  conversation([['Brody',L('Újra a teremben! Legközelebb maradok a súlyzóknál.','Back at the gym! Next time I’ll stick to lifting.')],['Chase',L('Bocs, hogy rád fogtam. Együtt jutottunk ki. Megmutatod az Akadémiát?','Sorry I blamed you. We got out together. Will you show me the Academy?')],['Te',L('Persze! Előbb felveszem a lapot a padlóról.','Sure! Let me pick up the card on the floor first.')]])
+ }
+}
+function leaveGym(){enterCity(1);x=255*cityScale;y=555*cityScale;held=[];face=2}
+function seaMove(a,b,dt){
+ if(room===-13){
+  const [i,j]=seaCell(a,b),key=i+':'+j
+  if(i<1||j<1||i>17||j>9||reefs.includes(key)||(!swimmer&&(high||!sand.includes(key)))||(swimmer&&!high)){step=0;return}
+ }else{
+  if(b>803&&Math.abs(a-660)<96){if(room===-14)enterGym();else leaveGym();return}
+  if(room===-12&&a>1030&&b<294){enterGym(true);return}
+  if(a<70||a>1250||b<270||b>808||room===-12&&((a<510&&b<501)||(a>842&&b>442&&b<645))||room===-14&&(a<580&&b<460||b<410&&(Math.abs(a-835)<45||Math.abs(a-1145)<45)))return
+ }
+ x=a;y=b;step+=dt*13
+}
+function seaHint(){
+ if(room===-14)return x>755&&y<475?L('Szóköz • Zuhany','Space • Shower'):L('Közös zuhany →   ↓ Edzőterem','Shared showers →   ↓ Gym')
+ if(room===-12)return L('↗ Öltöző és zuhany • ↓ Kijárat','↗ Locker room and showers • ↓ Exit')
+ if(performance.now()<seaUntil)return seaNotice
+ const k=story.pearls||0
+ return (swimmer?'Chase':L('Te','You'))+' • '+k+'/3  '+(k===3?L('MC → Brody','MC → Brody'):high?L('Dagály • Chase → bója','High tide • Chase → buoy'):L('Apály • MC → gyöngy','Low tide • MC → pearl'))+'   Tab ⇄   '+L('Szóköz','Space')
+}
+let showerUntil=0
+function seaAction(){
+ if(room!==-13){
+  if(room===-14&&x>755&&y<475){x=990;y=365;showerUntil=performance.now()+4000}
+  else if(y>700&&Math.abs(x-660)<120){if(room===-14)enterGym();else leaveGym()}
+  else if(room===-12&&x>990&&y<400)enterGym(true)
+  else speak(L('Sportoló','Athlete'),room===-14?L('A tiszta törölközők a padon vannak.','Fresh towels are on the bench.'):L('Én is hallottam a hullámokat. Azt hittem, a futópad zúg.','I heard the surf too. I thought it was the treadmill.'),{OK:null})
+  return
+ }
+ const k=story.pearls
+ if(swimmer&&high&&onSpot(buoys[k])){high=false;gearSound();seaNote(L('Apály! Tab → MC','Low tide! Tab → MC'));return}
+ if(!swimmer&&!high&&onSpot(pearls[k])){
+  story.pearls++;high=story.pearls<3;gearSound();commit();seaNote(high?L('Dagály! Tab → Chase','High tide! Tab → Chase'):L('A roncsnál vár Brody!','Meet Brody by the wreck!'));return
+ }
+ if(k===3&&!swimmer&&onSpot([17,5])){
+  story.island=3;commit()
+  speak('Brody',L('A három gyöngy visszahozta a paklimat! Ha legyőztök, megtörik a sziget varázsa.','The three pearls brought back my deck! Beat me and the island spell will break.'),{[L('Párbaj','Duel')]:()=>parent.campaignBattle(window,false,true),[L('Később','Later')]:null});return
+ }
+ seaNote(swimmer&&!high?L('Csak MC veheti fel a gyöngyöket. Tab','Only MC can take pearls. Tab'):!swimmer&&high?L('Csak Chase úszhat át. Tab','Only Chase can swim across. Tab'):L('Kövesd a térkép arany jelét!','Follow the gold marker on the map!'))
+}
+const gymLooks=[
+ ['#e99462','#352438','#16bfbb','#143556','#eeff71'],
+ ['#94482e','#241b29','#ff643c','#36205a','#ffe8cb'],
+ ['#ffbd91','#a54241','#884ddd','#241f51','#75eeff'],
+ ['#b86840','#342431','#1958bf','#162441','#70e89c'],
+ ['#f8ae73','#e0a047','#ef457c','#492855','#ffc259'],
+ ['#754237','#231b29','#92d538','#21354c','#fffed6']
+]
+function seaHead(n,d){
+ if(n==='Chase'||n==='MC')return seaFace(n==='MC'?0:1,d===0?2:d%2?1:0)
+ const id=Number(n.slice(3))||0,[skin,hair,shirt,,accent]=gymLooks[id],side=d%2
+ if(id===2||id===4)oval(side?-20:0,-24,13,13,hair,ink)
+ oval(0,0,side?20:23,23,skin,ink)
+ if(d!==0){
+  for(const k of side?[1]:[-1,1]){
+   oval(k*10,1,4,6,ink);oval(k*10+1,-1,1.7,2,'white')
+   box(k*10-5,-9,10,3,hair,2)
+  }
+  oval(side?10:0,12,6,2,'#fff7e2')
+ }
+ if(!d)box(-22,-19,44,31,hair,11,ink)
+ oval(0,-16,23,11,hair,ink)
+ if(id%3===0){box(-23,-17,46,7,shirt,3);box(side?-1:-19,-13,side?32:38,5,accent,3)}
+ if(id%3===1)for(let k=-2;k<=2;k++)oval(k*8,-21+Math.abs(k)*2,8,9,hair)
+ if(id%3===2)box(-22,-15,44,5,accent,2)
+ if(id===1||id===3)for(let k of side?[-1]:[-1,1])box(k*(side?9:21)-5,-8,10,18,shirt,5,ink)
+}
+function seaActor(n,u,v,d,t,stride=0,mode=''){
+ const index=['MC','Chase','Brody'].indexOf(n)
+ if(index>=0&&mode!=='towel')return seaRaster(index,u,v,d,t,stride,mode)
+ const id=Number(n.slice(3))||0,[skin,hair,shirt,shorts,accent]=gymLooks[id]
+ const side=d%2,towel=mode==='towel',s=Math.sin(stride),w=side?13:18+id%3
+ c.save();c.translate(u,v);if(d===1)c.scale(-1,1)
+ oval(0,0,29,7,'#102b4845')
+ for(let j of [-1,1]){
+  c.save();c.translate(j*(side?3:9),-35);c.rotate(j*s*.5)
+  box(-7,0,14,32,!towel&&id%2?shorts:skin,6,ink)
+  if(!towel){
+   box(-7,20,14,7,'white',2);box(-7,21,14,2,accent)
+   box(-8,26,side?21:17,9,shirt,4,ink);box(-8,32,side?21:17,3,'#ecffff',2)
+  }else box(-7,28,15,7,skin,3)
+  c.restore()
+ }
+ c.translate(0,Math.sin(t*3)-Math.abs(s)*2)
+ box(-w,-74,w*2,42,towel?skin:grad(-74,42,shirt,shorts),10,ink)
+ if(!towel){
+  oval(0,-71,9,5,skin)
+  poly(accent,-w,-57,w,-68,w,-62,-w,-51)
+  for(let j of [-1,1])box(j*(w-3)-1,-52,3,14,shirt)
+  if(!side){c.fillStyle='white';c.font='bold 12px Arial';c.textAlign='center';c.fillText(String(12+id*7),0,-42)}
+ }
+ box(-w,-39,w*2,towel?24:16,towel?'#f4fcff':shorts,5,ink)
+ box(-w,-36,w*2,3,towel?'#85c9db':accent)
+ for(let j of side?[1]:[-1,1]){
+  c.save();c.translate(side?0:j*w,-66);c.rotate(j*(mode==='lift'?.95+.65*Math.sin(t*3):.16-s*.54))
+  box(-7,0,14,34,skin,6,ink)
+  if(!towel){
+   if(id%2===0)box(-9,-5,18,16,shirt,6,ink)
+   box(-7,21,14,5,accent,1)
+  }
+  if(mode==='lift'){box(-17,28,34,6,'#a2b9cb');for(let k of [-1,1])box(k*15-5,19,10,23,accent,3,ink)}
+  c.restore()
+ }
+ c.translate(0,-89);seaHead(n,side?3:d);c.restore()
+}
+
+
+function seaScene(t){
+ if(room!==-13)return gymScene(t)
+ const wave=waveStart?(performance.now()-waveStart)/2000:1
+ if(wave<1){
+  c.save();c.translate(x-660,y-654);gymScene(t,true);c.restore()
+  c.save();c.beginPath();c.moveTo(0,H)
+  for(let i=0;i<=W;i+=8)c.lineTo(i,H+60-(H+130)*wave+26*Math.sin(i/85+t*6))
+  c.lineTo(W,H);c.closePath();c.lineWidth=28;c.strokeStyle='#cfffff';c.stroke();c.clip()
+ }
+ const gradient=c.createLinearGradient(0,0,W,H);gradient.addColorStop(0,'#083d70');gradient.addColorStop(.55,'#0e99ae');gradient.addColorStop(1,'#094978')
+ box(0,0,W,H,gradient)
+ for(let i=0;i<440;i++)oval((i*179+8*Math.sin(i+t))%W,i*263%H,4+i%14,1.3,'#c5fcff48')
+ for(const key of reefs){
+  const [i,j]=key.split(':').map(Number),u=coord(i),v=coord(j)
+  oval(u,v,50,45,'#78e6d7');oval(u,v,44,40,'#3a5261')
+  for(let a=-1;a<=1;a++){oval(u+a*24,v-5+a*9,21,26,'#63757d');oval(u+a*24,v-15+a*9,17,13,'#97aaa5')}
+  if((i+j)%3===0)for(let a=-1;a<=1;a++)box(u+a*7,v-14-a*6,7,23,'#ff766a',4)
+ }
+ const k=story.pearls,target=k===3?[17,5]:high?buoys[k]:pearls[k]
+ for(let pass=0;pass<2;pass++)for(let key of sand){
+  const [i,j]=key.split(':').map(Number),u=coord(i),v=coord(j)
+  const dry=!high||key==='2:8'||pearls.some(([a,b])=>i===a&&j===b)
+  if(!pass)oval(u,v,54,53,dry?'#aaf4dc':'#36bccc70')
+  else if(dry){box(u-44,v-44,88,88,'#f6d794',9);for(let a=1;a<6;a++)oval(u+Math.sin(a*i)*30,v+Math.cos(a*j)*32,3,2,'#dbac68')}
+ }
+ for(let [i,j] of [[1,2],[6,1],[9,9],[12,7],[15,9],[17,4]]){
+  let u=coord(i),v=coord(j);oval(u,v,42,33,'#f7cd80','#e3ffff')
+  poly('#955237',u-7,v,u+6,v,u+17,v-79,u+8,v-79)
+  for(let a=0;a<7;a++){c.save();c.translate(u+12,v-73);c.rotate(a*.9+.05*Math.sin(t));poly(a%2?'#218662':'#63bd62',0,0,28,-14,62,7,28,4);c.restore()}
+ }
+ let u=coord(17),v=coord(5)
+ c.save();c.translate(u-38,v-92);c.rotate(-.27)
+ for(let a=0;a<5;a++)box(-91+a*6,a*11,179-12*a,11,a%2?'#804936':'#aa6441',4,'#58333a')
+ box(-9,-133,10,144,'#694137');poly('#fff3cd',2,-123,79,-19,43,-30,37,-12,1,-17);c.restore()
+ seaActor('Brody',u,v-26,2,t)
+ buoys.forEach(([i,j],a)=>{
+  const u=coord(i),v=coord(j)+4*Math.sin(t*4+a)
+  oval(u,v,27,9,'#94faff');box(u-11,v-43,22,44,a===k&&high?'#ff6638':'#456979',10,'#163d5a');box(u-11,v-26,22,9,'white');oval(u,v-45,7,7,a===k&&high?'#fff08c':'#bcbdb5')
+ })
+ pearls.forEach(([i,j],a)=>{
+  if(a!==k||high)return
+  let u=coord(i),v=coord(j)
+  for(let o=-2;o<=2;o++)oval(u+o*9,v+Math.abs(o)*3,8,16,'#ed818e','#ffc1b5')
+  oval(u,v-5,14,14,'#fff2fb','#a893d5');oval(u-5,v-11,5,4,'white')
+ })
+ const actors=seaPlayers.map((p,i)=>({...i===+swimmer?{x,y,face}:p,i}))
+ for(let p of actors.sort((a,b)=>a.y-b.y)){
+  if(p.i===+swimmer)oval(p.x,p.y,31,9,'#fffda13c','#ffed82')
+  seaActor(p.i?'Chase':'MC',p.x,p.y,p.face,t,p.i===+swimmer?step:0,p.i&&high?'swim':'')
+ }
+ c.save();const r=canvas.width/canvas.clientWidth;c.setTransform(r,0,0,r,canvas.clientWidth-158,72)
+ box(0,0,149,94,'#09223ae6',12,'#e0c58f')
+ for(let key of [...reefs,...sand]){let [i,j]=key.split(':').map(Number);box(i*8-1,j*8+1,7,7,reefs.includes(key)?'#567085':high?'#168d9c':'#e5bf7d',2)}
+ oval(target[0]*8+2,target[1]*8+4,5+Math.sin(t*4),5,'#ffda51')
+ for(let p of actors)oval(p.x/11-2,p.y/11,4,4,p.i?'#ff559d':'white')
+ c.restore()
+ if(wave<1)c.restore()
+}
+let parquet
+function gymFloor(){
+ if(!parquet){
+  parquet=document.createElement('canvas');parquet.width=1320;parquet.height=880
+  const g=parquet.getContext('2d')
+  g.fillStyle='#be895c';g.fillRect(0,0,1320,880)
+  const maple=['#efc791','#f6d5a5','#f2ca99','#f7d9ad','#eec391']
+  for(let j=0;j<23;j++)for(let i=0;i<8;i++){
+   const u=204*i-(j*73)%204,v=218+j*31
+   g.fillStyle=maple[(i*3+j*j+j*i)%5];g.fillRect(u,v,203,30)
+   g.fillStyle='#fff4d799';g.fillRect(u,v,203,1)
+   for(let k=0;k<6;k++){
+    g.fillStyle=k%2?'#b6703320':'#fff7dd55'
+    g.fillRect(u+7+(j*17+k*37+i*3)%77,v+4+4*k,44+(i*19+k*31)%71,1)
+   }
+  }
+  const shade=g.createLinearGradient(0,218,0,880)
+  shade.addColorStop(0,'#82370652');shade.addColorStop(.24,'#fff5cd30');shade.addColorStop(1,'#b45f1712')
+  g.fillStyle=shade;g.fillRect(0,218,1320,662)
+ }
+ c.drawImage(parquet,0,0)
+}
+const equipment=['#18c6b7','#ff704a','#9966ed','#3182e4','#f34989','#c0d843']
+function gymScene(t,preview=false){
+ const locker=room===-14
+ if(locker){for(let j=0;j<21;j++)for(let i=0;i<20;i++)box(i*68,j*44,68,44,'#accdd3',0,'#c6e7ea')}
+ else gymFloor()
+ box(0,0,W,228,'#132b41');box(0,210,W,8,'#37ebd8')
+ for(let i=0;i<10;i++)box(i*132+4,34,122,162,'#5993a6',6,'#85dfe5')
+ label(locker?L('ÖLTÖZŐ','LOCKER ROOM'):'GYM SHARK',660,119)
+ if(!locker){
+  for(let i=0;i<3;i++){
+   let u=140+i*144
+   box(u-62,303,124,191,'#7239174a',16)
+   box(u-59,295,118,190,equipment[i],14,'#263653')
+   box(u-48,299,96,179,'#243146',10)
+   for(let j=0;j<9;j++)box(u-43,308+(j*18+t*135)%162,86,3,'#566878')
+   seaActor('Gym'+i,u,407,0,t,t*14+i,'run')
+   box(u-50,267,100,34,'#0a1a2a',6,equipment[i]);box(u-31,277,62,9,equipment[i],2)
+  }
+  for(let i=0;i<3;i++)seaActor('Gym'+(i+3),908+i*139,576,2,t+i,0,'lift')
+  for(let j=0;j<2;j++){box(833,592+j*39,421,10,'#97adb7');for(let i=0;i<12;i++)box(842+i*34,570+j*39,24,28,equipment[(Math.floor(i/2)+3*j)%6],6,'#263453')}
+  const pace=t*.69
+  seaActor('Gym4',275+185*Math.sin(pace),696,Math.cos(pace)>0?3:1,t,t*9,'walk')
+  seaActor('Gym1',810+172*Math.cos(pace),359,Math.sin(pace)>0?1:3,t,t*8,'walk')
+  box(1040,68,170,170,'#12253a',6,'#57dcd0');label(L('Öltöző ↑','Lockers ↑'),1125,246)
+ }else{
+  for(let i=0;i<8;i++){let u=31+i*67;box(u,102,64,207,'#365877',4,'#8dc1cd');for(let j=0;j<4;j++)box(u+15,123+8*j,33,4,'#172b41');box(u+49,199,7,25,gold)}
+  box(72,404,482,47,'#ae653f',9,'#6a392a')
+  seaActor('Gym',194,394,2,t,0,'towel');seaActor('Gym2',429,385,1,t,0,'towel')
+  for(let i=0;i<3;i++){
+   const u=835+155*i;box(u-69,85,138,326,'#8bbcc6',6,'#e0ffff');box(u,117,6,84,'#425365');oval(u,201,23,8,'#d7eff8')
+   if(i!==1)seaActor(i?'Gym2':'Gym',u,362,0,t,0,'towel')
+   if(i!==1||performance.now()<showerUntil)for(let j=0;j<29;j++)box(u-24+j*17%51,210+(j*31+t*225)%161,2,13,'#edffffbc')
+  }
+  label(L('Közös zuhany','Shared showers'),989,90)
+ }
+ label('↓ '+(locker?'Gym Shark':'Palmsky'),660,831)
+ if(preview)return
+ if(locker&&performance.now()<showerUntil&&x>755&&y<475)partnerFrame(t,()=>seaActor('MC',x,y,0,t,0,'towel'))
+ else boy({x,y,face,step},t)
+}
+
 setPortraits()
+if(story.afterSea||[2,3].includes(story.island)||location.search.includes('island')&&story.island>=2)enterGym()
 if(location.search.includes('winter')&&story.tea>=2)mallEnter(-10)
 
 if(sparReturn==='Dimitri'&&story.tea>=4){load(16);x=627;y=622;face=0}

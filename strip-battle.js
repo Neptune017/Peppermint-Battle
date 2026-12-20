@@ -30,7 +30,7 @@ const Strip = (() => {
     .replace(/fighters/gi,'Bodies or Outfits').replace(/fighter/gi,'Body or Outfit');
   const buffTheme = (card,title) => card?.title === title || (isBody(card) && card.outfitTitles?.includes(title));
   const buffTarget = card => outfit(card) || isBody(card);
-  const identity = c => ['mc-academy','mc-toy','body-mc-academy','body-mc-toy','mc-winter','body-mc-winter'].includes(c.id) ? 'hero:mc' : 'npc:'+c.name;
+  const identity = c => ['mc-academy','mc-toy','body-mc-academy','body-mc-toy','mc-winter','body-mc-winter','mc-island','body-mc-island'].includes(c.id) ? 'hero:mc' : 'npc:'+c.name;
   function makeDeck(cards,catalog) {
     const bodies = new Map();
     for (const card of cards.filter(outfit)) {

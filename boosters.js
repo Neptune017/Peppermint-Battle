@@ -738,7 +738,7 @@
       : sort === 'rarity' ? (rank[a.rarity] ?? 9) - (rank[b.rarity] ?? 9) || a.name.localeCompare(b.name)
       : `${a.title} ${a.name}`.localeCompare(`${b.title} ${b.name}`));
     const filters = { type: document.getElementById('deck-editor-type').value, element: document.getElementById('deck-editor-element').value, role: document.getElementById('deck-editor-class').value, pack: document.getElementById('deck-editor-pack').value };
-    const cardPacks = (card) => card.id==='mc-winter'?['winter-ball']:card.id==='mc-toy'?['living-toy']:DECKS.filter((entry) => visiblePack(entry.id).some((item) => item.id === card.id)).map((entry) => entry.id);
+    const cardPacks = (card) => card.id==='mc-island'?['island-paradise']:card.id==='mc-winter'?['winter-ball']:card.id==='mc-toy'?['living-toy']:DECKS.filter((entry) => visiblePack(entry.id).some((item) => item.id === card.id)).map((entry) => entry.id);
     const hideUnowned = document.getElementById('deck-editor-hide-unowned').checked;
     const shown = cards.filter((card) => (!hideUnowned || card.owned > 0) && (`${card.title} ${card.name || card.title}`.toLowerCase().includes(query) || (window.peppermintLanguage?.translate(`${card.title} ${card.name || card.title}`) || '').toLowerCase().includes(query)) && (!filters.type || displayedCardType(card) === filters.type) && (!filters.element || card.element === filters.element) && (!filters.role || (card.role || '') === filters.role) && (!filters.pack || (filters.pack === 'academy' ? cardPacks(card).length === 0 : cardPacks(card).includes(filters.pack))));
     const deck = editorDraft?.cards || [];

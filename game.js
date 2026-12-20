@@ -297,14 +297,14 @@ const isSewerAvatar = (id) => id === 'academy-ryuu' || id.startsWith('ts-');
 const aemiArtworkIds = new Set(['aemi', 'ts-aemi', 'ts-zodiac-aemi']);
 const profileAvatarId = (id) => id === 'ww-academy-fritz' ? 'academy-fritz' : id;
 window.peppermintProfileAvatarId = profileAvatarId;
-const avatarPortrait = (id) => ['mc-academy','mc-toy','mc-winter'].includes(id)?id+'-avatar.png': `assets/avatar-headshots/${profileAvatarId(id)}.webp?v=${id.startsWith('mm-') ? 'mm33' : id.startsWith('hc-') ? 'city7' : profileAvatarId(id) === 'ww-wade' ? '20261213-wade' : ['academy-dimitri', 'wb-dimitri', 'wb-zodiac-dimitri'].includes(profileAvatarId(id)) ? '20261130-dimitri-tattoo' : profileAvatarId(id) === 'peppermint' ? '20261129-peppermint-face' : profileAvatarId(id) === 'academy-fritz' ? '20261127-fritz-familiar' : aemiArtworkIds.has(id) ? '20261127-aemi-details' : '20261127-square-portraits'}`;
+const avatarPortrait = (id) => ['mc-academy','mc-toy','mc-winter','mc-island'].includes(id)?id+'-avatar.png': `assets/avatar-headshots/${profileAvatarId(id)}.webp?v=${id.startsWith('mm-') ? 'mm33' : id.startsWith('hc-') ? 'city7' : profileAvatarId(id) === 'ww-wade' ? '20261213-wade' : ['academy-dimitri', 'wb-dimitri', 'wb-zodiac-dimitri'].includes(profileAvatarId(id)) ? '20261130-dimitri-tattoo' : profileAvatarId(id) === 'peppermint' ? '20261129-peppermint-face' : profileAvatarId(id) === 'academy-fritz' ? '20261127-fritz-familiar' : aemiArtworkIds.has(id) ? '20261127-aemi-details' : '20261127-square-portraits'}`;
 const isFighterCard = (card) => (card.type || 'Fighter') === 'Fighter' && Boolean(card.role) && displayedCardType(card) === 'Fighter';
 const avatarLabel = (card) => `${card.title ? card.title + ' ' : ''}${card.name}`;
 const playerProfileName = (user) => user?.nickname || user?.email?.split('@')[0] || '';
 function explorationCards(){
  const name=(window.peppermintCurrentUser?.nickname||'').trim()||'Neptune'
- return [['mc-academy','Academy','Neutral'],['mc-toy','Living Toy','Dark'],['mc-winter','Winter Ball','Glacial']].map(([id,title,element])=>({
-  id,title,element,name,role:id==='mc-winter'?'Blader':'Summoner',type:'Fighter',cost:3,attack:3,maxCopies:1,campaignOnly:true,
+ return [['mc-academy','Academy','Neutral'],['mc-toy','Living Toy','Dark'],['mc-winter','Winter Ball','Glacial'],['mc-island','Island Paradise','Aqua']].map(([id,title,element])=>({
+  id,title,element,name,role:id==='mc-island'?'Shooter':id==='mc-winter'?'Blader':'Summoner',type:'Fighter',cost:3,attack:3,maxCopies:1,campaignOnly:true,
   art:id+'.png',ability:'While on the field, gains 1 attack point for each '+title+' card in your hand.'
  }))
 }
@@ -317,9 +317,9 @@ window.peppermintOwnsAvatar = (id) => {
   if (!id || !window.peppermintCurrentUser) return false;
   const canonical = profileAvatarId(id);
   const collection = window.peppermintCollection;
-  if(['mc-academy','mc-toy','mc-winter'].includes(canonical)){
+  if(['mc-academy','mc-toy','mc-winter','mc-island'].includes(canonical)){
     const progress=JSON.parse(localStorage.getItem('academy.quest.1.'+window.peppermintCurrentUser.id)||'{}')
-    if(canonical==='mc-academy'||(canonical==='mc-toy'?progress.stage>=2:progress.tea>=2))return true
+    if(canonical==='mc-academy'||(canonical==='mc-island'?progress.island>=2:canonical==='mc-toy'?progress.stage>=2:progress.tea>=2))return true
   }
   return collection?.count(canonical) > 0
     || (canonical === 'academy-fritz' && collection?.count('ww-academy-fritz') > 0);
@@ -367,10 +367,10 @@ let selectedBattleMode = 'collection';
 let tutorialLessonIndex = 0;
 let pendingDrawAnimations = [];
 const animatingDrawInstances = new Set();
-let winterQuest=false,ratQuest=false,sparring='',campaignAlly=''
-const campaignOpponent=()=>sparring||(winterQuest?'Magnus':'Rat King')
+let islandQuest=false,winterQuest=false,ratQuest=false,sparring='',campaignAlly=''
+const campaignOpponent=()=>sparring||(islandQuest?'Brody':winterQuest?'Magnus':'Rat King')
 const questLang=(h,e)=>localStorage.getItem('peppermint-battle-language')==='hu'?h:e
-const returnQuest=()=>sparring?'./?menu&campaign&spar='+sparring+(campaignStoryKey.startsWith('academy.preview.')?'&victory':''):winterQuest?'./?menu&campaign&winter'+(campaignStoryKey.startsWith('academy.preview.')?'&victory':''):'./?menu&campaign&toy'
+const returnQuest=()=>sparring?'./?menu&campaign&spar='+sparring+(campaignStoryKey.startsWith('academy.preview.')?'&victory':''):islandQuest?'./?menu&campaign&island':winterQuest?'./?menu&campaign&winter'+(campaignStoryKey.startsWith('academy.preview.')?'&victory':''):'./?menu&campaign&toy'
 let campaignStoryKey=''
 const match = { turn: 1, turnSerial: 0, active: 'player', energy: 1, maxEnergy: 1, turnEnergyCap: 1, secondPlayerBonusPending: true, player: null, opponent: null, playerDeckId: 'academy', opponentDeckId: 'wild-west', fieldCard: null, pendingDharmaRevives: [], selected: null, attackerLane: null, attackMode: false, attackResolving: false, firstPlayer: 'player', over: false, battleDestroyedCards: 0 };
 let mainLifeChainState = { player: null, opponent: null };
@@ -598,7 +598,7 @@ function draftRivalAvatar(deck, transformations, strip = false) {
 }
 
 function newPlayer(isAI, deckId, savedDeck = null, randomizeAvatar = false, formationMode = false, strip = false, ally=false) {
-  const permitted=card=>!!sparring||!ratQuest||(!ally&&!isAI)||!(winterQuest
+  const permitted=card=>!!sparring||!ratQuest||(!ally&&!isAI)||!(islandQuest?(ally?card.id==='ip-brody':card.name==='Chase'):winterQuest
     ? (ally?/magnus|rebeccah/i:/dimitri/i).test(card.id+' '+card.name)
     : ally&&card.id==='lt-rat-king')
   const sourceCards = ['fun', 'mixed'].includes(deckId) ? allCardCatalog() : deckId === 'wild-west' ? wildWestLibrary : deckId === 'island-paradise' ? islandParadiseLibrary : deckId === 'living-toy' ? livingToyLibrary : deckId === 'winter-ball' ? winterBallLibrary : deckId === 'valhalla' ? valhallaLibrary : deckId === 'museum' ? museumDeck : deckId === 'fairy-hunt' ? fairyDeck : deckId === 'hero-city' ? heroDeck : deckId === 'toxic-sewer' ? toxicSewerLibrary : cardLibrary.filter((card) => !['locker-room', 'zodiac-egg'].includes(card.id));
@@ -664,12 +664,12 @@ function beginMatch({ cup=false, playerDeckId, opponentDeckId, collectionOnly, t
  match.fritz=null;match.fritzPlaying=false
  if(ratQuest&&campaignAlly){
   const dimitri=campaignAlly==='Dimitri'
-  match.fritz=newPlayer(false,dimitri?'winter-ball':'living-toy',null,false,false,false,true)
+  match.fritz=newPlayer(false,campaignAlly==='Chase'?'island-paradise':dimitri?'winter-ball':'living-toy',null,false,false,false,true)
   match.fritz.avatar=profileResultCharacter(dimitri?'wb-dimitri':'lt-fritz')
   questBanner(questLang('Te kezdesz • ','You start • ')+campaignAlly+questLang(' minden páros körben',' plays every even turn'))
  }
  if(ratQuest&&!sparring){
- const heroId=winterQuest?'mc-winter':'mc-toy',worldId=winterQuest?'christmas-mall':'toy-store'
+ const heroId=islandQuest?'mc-island':winterQuest?'mc-winter':'mc-toy',worldId=islandQuest?'ip-field':winterQuest?'christmas-mall':'toy-store'
  const openingHero=cloneCard(explorationCards().find(card=>card.id===heroId))
  match.player.hand.push(openingHero)
  setSharedField(match.player,worldId,cloneCard(allCardCatalog().find(card=>card.id===worldId)))
@@ -1085,7 +1085,7 @@ function attackBreakdown(card, owner, { attacking = false, defending = false, ta
   if(bonusCity){attack+=bonusCity;addModifier(bonusCity,card.name);}
   const reasons = card.attackBonus ? ['Card effect'] : [];
   const index = owner.lanes.indexOf(card);
-  if(index>=0 && ['mc-academy','mc-toy','mc-winter'].includes(card.id)){
+  if(index>=0 && ['mc-academy','mc-toy','mc-winter','mc-island'].includes(card.id)){
     const title=card.title
     const bonus=owner.hand.filter(item=>item.title===title).length
     if(bonus){attack+=bonus;reasons.push(title+' in hand');addModifier(bonus,title+' in hand')}
@@ -3578,9 +3578,9 @@ function endMatch(won, revealDelay = 0, formationResult = null) {
    document.getElementById('duo-turn')?.remove()
   }
   if(ratQuest&&!sparring){
-   if(won){const s=JSON.parse(localStorage.getItem(campaignStoryKey));if(winterQuest){s.tea=4;s.partner='Dimitri';s.dressD=false;s.afterBall=true}else{s.stage=4;s.welcomed=false;s.uniform=false}localStorage.setItem(campaignStoryKey,JSON.stringify(s))}
-   questBanner(won?winterQuest?'Dimitri ✓':'Fritz ✓':questLang('Próbáld újra!','Try again!'))
-   document.getElementById('restart').textContent=winterQuest?'CINNAMON ROLL':'TOY LAND'
+   if(won){const s=JSON.parse(localStorage.getItem(campaignStoryKey));if(islandQuest){Object.assign(s,{island:4,partner:'Chase',solo:false,dressC:false,afterSea:true})}else if(winterQuest){s.tea=4;s.partner='Dimitri';s.dressD=false;s.afterBall=true}else{s.stage=4;s.welcomed=false;s.uniform=false}localStorage.setItem(campaignStoryKey,JSON.stringify(s))}
+   questBanner(won?islandQuest?'Chase ✓':winterQuest?'Dimitri ✓':'Fritz ✓':questLang('Próbáld újra!','Try again!'))
+   document.getElementById('restart').textContent=islandQuest?'GYM SHARK':winterQuest?'CINNAMON ROLL':'TOY LAND'
   }
   if(match.spectating){match.simWinner=won?match.player:match.opponent;match.over=true;return;}
   if(match.cup)window.recordCup(won);
@@ -3657,7 +3657,7 @@ function profileResultCharacter(avatarId) {
 }
 
 function resultCharacterPath(card, outcome) {
-  if(['mc-academy','mc-toy','mc-winter'].includes(card.id))return outcome==='loss'&&match.strip&&Strip.showLoss()?'mc-academy-strip-loss.png':card.id+'-'+outcome+'.png'
+  if(['mc-academy','mc-toy','mc-winter','mc-island'].includes(card.id))return outcome==='loss'&&match.strip&&Strip.showLoss()?'mc-academy-strip-loss.png':card.id+'-'+outcome+'.png'
   if (match.strip && Strip.showLoss() && outcome === 'loss' && !(card.id.startsWith('hc-') && window.peppermintCurrentUser?.cardGender==='female') && !Strip.childAvatar(card) && stripAssets.loss[card.name]) return 'assets/strip/loss/'+stripAssets.loss[card.name]+'.webp';
   const assetId = characterArtAliases[card.id] || card.id;
   return `assets/result-characters/${assetId}-${outcome}.webp?v=${poseArtVersion(assetId, 'variants-v6')}`;
@@ -3666,7 +3666,7 @@ function resultCharacterPath(card, outcome) {
 function setResultCharacterImage(elementId, card, outcome) {
   const image = document.getElementById(elementId);
   if (!image || !card) return;
-  image.classList.toggle('mc-full',['mc-academy','mc-toy','mc-winter'].includes(card.id));image.src = resultCharacterPath(card, outcome);
+  image.classList.toggle('mc-full',['mc-academy','mc-toy','mc-winter','mc-island'].includes(card.id));image.src = resultCharacterPath(card, outcome);
   image.alt = `${card.title ? card.title + ' ' : ''}${card.name} ${outcome === 'victory' ? 'celebrating' : 'defeated'}`;
 }
 
@@ -4242,9 +4242,9 @@ const versusStanceFrames = new Map([
 function setVersusCharacterImage(elementId, card) {
   const image = document.getElementById(elementId);
   const assetId = characterArtAliases[card.id] || card.id;
-  const frame = versusStanceFrames.get(assetId);image.classList.toggle('mc-full',['mc-academy','mc-toy','mc-winter'].includes(card.id));
+  const frame = versusStanceFrames.get(assetId);image.classList.toggle('mc-full',['mc-academy','mc-toy','mc-winter','mc-island'].includes(card.id));
   const fallback = resultCharacterPath(card, 'victory');
-  const url = ['mc-academy','mc-toy','mc-winter'].includes(card.id)?card.id+'-vs.png':frame ? `assets/versus-characters/${assetId}.webp?v=${assetId.startsWith('mm-')?'mm33':poseArtVersion(assetId, 'stances-v9')}&vs=12` : fallback;
+  const url = ['mc-academy','mc-toy','mc-winter','mc-island'].includes(card.id)?card.id+'-vs.png':frame ? `assets/versus-characters/${assetId}.webp?v=${assetId.startsWith('mm-')?'mm33':poseArtVersion(assetId, 'stances-v9')}&vs=12` : fallback;
   if (image.dataset.versusArt !== url || (image.complete && !image.naturalWidth)) {
     image.dataset.versusArt = url;
     if (frame) {
@@ -4335,7 +4335,7 @@ function showVersus() {
   const playerDeckId = tutorialMode ? 'academy' : selectedPlayerDeck;
   const opponentDeckId = tutorialMode ? 'wild-west' : selectedRivalDeck;
   const opponent = newPlayer(true, opponentDeckId, null, !tutorialMode, formationMode, strip);
-  if(ratQuest)opponent.avatar=profileResultCharacter(sparring?(winterQuest?'wb-dimitri':'lt-fritz'):(winterQuest?'wb-magnus':'lt-rat-king')); if (!opponent.avatar) opponent.avatar = profileResultCharacter(tutorialMode ? 'ww-rick' : 'peppermint');
+  if(ratQuest)opponent.avatar=profileResultCharacter(islandQuest?(sparring?'ip-chase':'ip-brody'):sparring?(winterQuest?'wb-dimitri':'lt-fritz'):(winterQuest?'wb-magnus':'lt-rat-king')); if (!opponent.avatar) opponent.avatar = profileResultCharacter(tutorialMode ? 'ww-rick' : 'peppermint');
   pendingBattle = { strip, stripAccount: window.peppermintCurrentUser?.id, collectionOnly, tutorialMode, formationMode, playerDeckId, opponentDeckId, opponent };
   versusDeck.replaceChildren();
   updateVersusPlayer();
@@ -4412,18 +4412,18 @@ function leaveCampaignDuel(){
  document.getElementById('restart').textContent=originalRestartText
  document.getElementById('quest-ally-label')?.remove()
  document.getElementById('duo-turn')?.remove()
- pendingBattle=null;ratQuest=false;winterQuest=false;sparring='';campaignAlly=''
+ pendingBattle=null;ratQuest=false;islandQuest=false;winterQuest=false;sparring='';campaignAlly=''
  match.over=true;match.fritz=null;match.fritzPlaying=false
  window.resumeChallenge()
 }
-function enterRatBattle(key,winter=false,rival=''){
+function enterRatBattle(key,winter=false,rival='',sea=false){
  campaignControls?.abort()
  campaignControls=new AbortController()
  const capture={capture:true,signal:campaignControls.signal}
 
- sparring=rival
+ islandQuest=sea||rival==='Chase';sparring=rival
  const progress=JSON.parse(localStorage.getItem(key)||'{}')
- campaignAlly=progress.solo?'':rival?(progress.partner||'Fritz'):winter?'Dimitri':'Fritz'
+ campaignAlly=progress.solo?'':rival?(progress.partner||'Fritz'):islandQuest?'Chase':winter?'Dimitri':'Fritz'
  winterQuest=winter
  ratQuest=true;campaignStoryKey=key;
  for(let evt of ['click','pointerdown','keydown','dragstart','drop'])window.addEventListener(evt,e=>{
@@ -4433,7 +4433,7 @@ function enterRatBattle(key,winter=false,rival=''){
  if(sparring)document.getElementById('result-menu').addEventListener('click',e=>{e.stopImmediatePropagation();location.href='./?menu'},capture)
  {
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
- selectedBattleMode='standard';selectedRivalDeck=winter?'winter-ball':'living-toy';selectedPlayerDeck='academy'
+ selectedBattleMode='standard';selectedRivalDeck=islandQuest?'island-paradise':winter?'winter-ball':'living-toy';selectedPlayerDeck='academy'
  showVersus()
  const label=document.getElementById('versus-saved-deck-group')
  if(!campaignAlly)return

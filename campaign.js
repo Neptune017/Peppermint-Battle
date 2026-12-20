@@ -17,15 +17,17 @@
   document.querySelectorAll('dialog[open]').forEach(d=>d.close())
   frame=document.createElement('iframe')
   frame.title='Exploration Campaign'
-  frame.src='academy.html?play'+(args.has('spar')?'&spar='+encodeURIComponent(args.get('spar')):'')+(args.has('winter')?'&winter':'')+(args.has('toy')?'&toy':'')+(args.has('victory')?'&victory':'')
+  frame.src='academy.html?play&v=island1'+(args.has('island')?'&island':'')+(args.has('spar')?'&spar='+encodeURIComponent(args.get('spar')):'')+(args.has('winter')?'&winter':'')+(args.has('toy')?'&toy':'')+(args.has('victory')?'&victory':'')
   frame.onload=()=>{if(frame){document.getElementById('main-menu-dialog').close();frame.contentWindow.focus()}}
   host.appendChild(frame);host.showModal()
  }
  window.campaignAccess=child=>!!frame&&child===frame.contentWindow&&owner===window.peppermintCurrentUser?.id
  window.canChallengePartner=(progress,name)=>{
-  if(progress.stage!==4)return false
+  if(progress.stage!==4||[2,3].includes(progress.island))return false
+  const chase=!progress.solo&&progress.partner==='Chase'
+  if(name==='Chase')return progress.island>=4&&!chase
   const withDimitri=!progress.solo&&progress.partner==='Dimitri'&&progress.tea>=2
-  return name==='Fritz'?(progress.solo||withDimitri):name==='Dimitri'&&progress.tea>=4&&!withDimitri
+  return name==='Fritz'?(progress.solo||chase||withDimitri):name==='Dimitri'&&progress.tea>=4&&!withDimitri
  }
  window.challengePartner=(child,name)=>{
   if(!window.campaignAccess(child))return
@@ -43,11 +45,11 @@
   }
   enterRatBattle(key,name==='Dimitri',name)
  }
- window.campaignBattle=(child,winter=false)=>{
+ window.campaignBattle=(child,winter=false,sea=false)=>{
   if(!window.campaignAccess(child))return
   const key=(args.has('victory')?'academy.preview.victory.':'academy.quest.1.')+owner
-  const progress=JSON.parse(localStorage.getItem(key)||'{}');if(winter?progress.tea!==3:progress.level!==6)return
-  close();enterRatBattle(key,winter)
+  const progress=JSON.parse(localStorage.getItem(key)||'{}');if(sea?progress.island!==3:winter?progress.tea!==3:progress.level!==6)return
+  close();enterRatBattle(key,winter,'',sea)
  }
  button.onclick=()=>{requested=true;if(window.requirePeppermintSignIn())start()}
  window.addEventListener('peppermint-auth-state',()=>{
@@ -94,7 +96,7 @@ function label(){
 function area(host){
  if(host.id==='exploration-screen'){
   const r=host.querySelector('iframe')?.contentWindow.campaignRoom?.()??0
-  return r<=-8?(r===-11||host.querySelector('iframe').contentWindow.winterMagic?.()?'christmas-mall':r===-10?'home':'cards'):r===-7?'toy':r===-5?'home':r<0?'city':'academy'
+  return r===-13?'ip-field':r<=-8?(r===-11||host.querySelector('iframe').contentWindow.winterMagic?.()?'christmas-mall':r===-10?'home':'cards'):r===-7?'toy':r===-5?'home':r<0?'city':'academy'
  }
  if(/collection|deck|library|booster|review|shop/.test(host.id))return 'cards'
  if(/versus|result/.test(host.id))return 'duel'
