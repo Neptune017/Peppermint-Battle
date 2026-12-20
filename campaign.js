@@ -29,8 +29,12 @@
   document.querySelectorAll('dialog[open]').forEach(d=>d.close())
   frame=document.createElement('iframe')
   frame.title='Exploration Campaign'
-  frame.src='academy.html?play&v=island2'+(args.has('island')?'&island':'')+(args.has('spar')?'&spar='+encodeURIComponent(args.get('spar')):'')+(args.has('winter')?'&winter':'')+(args.has('toy')?'&toy':'')+(args.has('victory')?'&victory':'')
+  frame.src='academy.html?play&v=scribble1'+(args.has('island')?'&island':'')+(args.has('spar')?'&spar='+encodeURIComponent(args.get('spar')):'')+(args.has('winter')?'&winter':'')+(args.has('toy')?'&toy':'')+(args.has('victory')?'&victory':'')
   frame.onload=()=>{if(frame){document.getElementById('main-menu-dialog').close();frame.contentWindow.focus()}}
+  window.gameAssets?.track(new Promise(resolve=>{
+   frame.addEventListener('load',resolve,{once:true})
+   host.addEventListener('close',resolve,{once:true})
+  }))
   host.appendChild(frame);host.showModal()
  }
  window.campaignAccess=child=>!!frame&&child===frame.contentWindow&&owner===window.peppermintCurrentUser?.id

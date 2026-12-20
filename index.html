@@ -4,6 +4,135 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#191626" />
+  <script>
+(()=>{
+ const badge=document.createElement('div')
+ badge.setAttribute('popover','manual')
+ badge.setAttribute('role','status')
+ badge.setAttribute('aria-live','polite')
+ badge.style.cssText='position:fixed;inset:auto 0 calc(24px + env(safe-area-inset-bottom)) 0;margin:0 auto;width:max-content;max-width:85vw;border:0;padding:0;background:transparent;pointer-events:none;z-index:2147483647'
+ const root=badge.attachShadow({mode:'open'})
+ root.innerHTML=`<style>
+ .panel{display:flex;align-items:center;gap:14px;padding:12px 21px;color:#ffe8b1;background:linear-gradient(115deg,#23162bf7,#402450f7);border:1px solid #e6ba6e;border-radius:16px;box-shadow:0 6px 20px #190c2980;font:bold 16px Georgia,serif}
+ canvas{width:100px;height:96px;image-rendering:pixelated;margin:-5px 0}
+ </style><div class="panel"><canvas width="50" height="48" aria-hidden="true"></canvas><span id="text"></span></div>`
+ const sprite=root.querySelector('canvas'),pen=sprite.getContext('2d')
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const colors={k:'#321e39',p:'#813d44',g:'#ffa31a',y:'#ffda45',w:'#fff8eb',a:'#efcfdf',b:'#318aec',r:'#ed3850',s:'#ff6820',c:'#9deeff',h:'#a95122'}
+ const face=[
+  '           kkk',
+  '          kyyyk',
+  '         kywwwyk',
+  '         kywwwyk',
+  '    kk   kyyayyk   kk',
+  '  kyyk  kgyyyyygk  kyyk',
+  '   kywwkkgyyyyygkkwwyk',
+  '   kywwykywwywwykywwyk',
+  '    kgayyyyyayyyyyagk',
+  '  kgggyyygggggggyyygggk',
+  '   kgggygwwwwwwwgygggk',
+  '   kgggwwwwwwwwwwwgggk',
+  '  kgggwkbbkwwwkbbkwgggk',
+  '  kgggwbwcbwwwbcwbwgggk',
+  '  kgggwbcbkwwwkbcbwgggk',
+  '  kgggwkbkwwrwwkbkwgggk',
+  '  kgggrrrwwkkkwwrrrgggk',
+  '  kgggyrwwkrrrkwwrygggk',
+  '   kgggywwwkrkwwwygggk',
+  '    kgggyaawwwaaygggk',
+  '     kkkkgggggggkkkk',
+  '      ksssssssssssk',
+  '       kgggggggggk'
+ ]
+ function drawScribble(frame){
+  const block=(x,y,w,h,key)=>{pen.fillStyle=colors[key];pen.fillRect(x,y,w,h)}
+  const line=(x,y,X,Y,k,size=1)=>{
+   const n=Math.max(Math.abs(x-X),Math.abs(y-Y),1)
+   for(let i=0;i<=n;i++)block(Math.round(x+(X-x)*i/n),Math.round(y+(Y-y)*i/n),size,size,k)
+  }
+  pen.clearRect(0,0,50,48)
+  const bob=[0,-1,-2,-2,-1,0,1,1][frame%8],wing=[0,3,5,3][frame%4]
+  pen.save();pen.translate(0,bob+6)
+  for(const d of [-1,1]){
+   for(let j=0;j<3;j++){
+    line(25+6*d,23+j,25+(15-j)*d,15+wing+j*3,'b',2)
+    line(25+6*d,23+j,25+(15-j)*d,15+wing+j*3,'c')
+    line(25+7*d,14+j,25+(14-j)*d,12+j*2,'a',2)
+    line(25+7*d,14+j,25+(14-j)*d,12+j*2,'w')
+   }
+   line(24,22,25+12*d,27-bob,'s',3)
+   line(25+12*d,27-bob,25+17*d,34+bob,'s',2)
+   line(25+17*d,34+bob,25+12*d,35+bob,'g',2)
+   line(24+d,30,24+d*4,35+(d===1?bob:0),'k',3)
+   block(23+d*4,35+(d===1?bob:0),4,3,'w')
+  }
+  line(21,22,12,19,'k',3);line(30,22,36,19,'k',3)
+  block(36,18,4,4,'w');block(37,16,1,3,'w');block(40,18,1,2,'a')
+  block(20,22,11,8,'g');block(22,20,7,12,'y');block(22,23,6,8,'w')
+  line(9,12,15,26,'h',2);block(5,6,8,9,'h')
+  for(let i=0;i<3;i++){block(4,6+3*i,10,2,'g');block(6,6+3*i,5,1,'y')}
+  block(10,18,5,4,'w');block(11,21,3,1,'a')
+  face.forEach((row,y)=>[...row].forEach((key,x)=>{
+   if(frame%24===19&&y>=12&&y<=15&&(x>=6&&x<=10||x>=14&&x<=18))key=y===14?'k':'w'
+   if(colors[key])block(13+x,y-2,1,1,key)
+  }))
+  for(let j=0;j<2;j++){const x=j?42:3,y=j?10:29;block(x,y,1,1,'y');if((frame+4*j)%8<3){block(x-1,y,3,1,'y');block(x,y-1,1,3,'w')}}
+  pen.restore()
+ }
+ let ticker,phase=0
+
+ const pending=new Set(),seen=new WeakMap()
+ let timer,shown=false,scanQueued=false
+ function show(){
+  if(!pending.size)return
+  root.getElementById('text').textContent=localStorage.getItem('peppermint-battle-language')==='hu'?'Betöltés…':'Loading…'
+  if(!badge.isConnected)(document.body||document.documentElement).append(badge)
+  if(badge.showPopover){if(shown)badge.hidePopover();badge.showPopover()}
+  if(!shown){drawScribble(0);if(!reduced.matches)ticker=setInterval(()=>drawScribble(++phase),110)}
+  shown=true
+ }
+ function track(promise){
+  const token={}
+  if(!pending.size)timer=setTimeout(show,350)
+  pending.add(token)
+  const limit=setTimeout(done,15000)
+  function done(){
+   clearTimeout(limit)
+   if(!pending.delete(token)||pending.size)return
+   clearTimeout(timer)
+   if(shown){clearInterval(ticker);badge.remove();shown=false}
+  }
+  Promise.resolve(promise).then(done,done)
+ }
+ function watch(img){
+  const src=img.src
+  if(!src||seen.get(img)===src)return
+  seen.set(img,src)
+  if(img.decode)track(img.decode())
+  else if(!img.complete)track(new Promise(resolve=>{
+   img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true})
+  }))
+ }
+ window.gameAssets={watch,track}
+ track(new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true})))
+ function scan(){
+  scanQueued=false
+  for(const img of document.images){
+   if(img.complete||seen.get(img)===img.src||!img.getClientRects().length)continue
+   const r=img.getBoundingClientRect()
+   if(r.bottom>=0&&r.top<=innerHeight&&r.right>=0&&r.left<=innerWidth)watch(img)
+  }
+ }
+ function queue(){if(!scanQueued){scanQueued=true;requestAnimationFrame(scan)}}
+ new MutationObserver(records=>{
+  for(const r of records){
+   if(r.attributeName==='open'&&shown)show()
+   if(r.type==='attributes'||Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.tagName==='IMG'||n.querySelector('img')))){queue();break}
+  }
+ }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','srcset','open']})
+ document.addEventListener('scroll',queue,{capture:true,passive:true})
+})()
+</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -553,7 +682,7 @@
   <feComposite in="SourceGraphic" in2="inner" operator="in"/>
 </filter>
 </defs></svg>
-<script src="campaign.js?v=island2"></script></body>
+<script src="campaign.js?v=scribble1"></script></body>
 </html>
 
 

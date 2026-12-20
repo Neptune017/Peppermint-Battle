@@ -14,7 +14,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #qm:not(.speaking)>button{display:block;width:min(100%,330px);margin:7px auto;min-height:42px}#qm.speaking footer{flex-direction:column;align-items:stretch}#qm::backdrop{background:#140d26aa}#qm h2{color:#ffd88d;margin:0 0 12px}#qm button{position:static;cursor:pointer;background:#543775;border:1px solid #bc90d4;border-radius:9px;color:white;font:inherit;padding:9px;margin:4px}#qm button:hover{background:#85568e}
 </style>`)
 hud.id='qh';modal.id='qm'
-const tasks=[(hu?'Beszélj Pepperminttel az irodájában • 3. szint':"Talk to Peppermint in her office • Floor 3"),(hu?'Toborozz tagokat • Palmsky City → Toy Land':"Recruit players • Palmsky City → Toy Land"),(hu?'Segíts Fritznek kiszabadítani Claryt':"Help Fritz rescue Clary"),(hu?'Hívd ki Rat Kinget kártyázni':"Challenge Rat King to a card duel"),(hu?'Clary szabad • Fritz csatlakozott!':"Clary is safe • Fritz has joined you!")]
+const tasks=[(hu?'Beszélj Pepperminttel az irodájában • 3. szint':"Talk to Peppermint in his office • Floor 3"),(hu?'Toborozz tagokat • Palmsky City → Toy Land':"Recruit players • Palmsky City → Toy Land"),(hu?'Segíts Fritznek kiszabadítani Claryt':"Help Fritz rescue Clary"),(hu?'Hívd ki Rat Kinget kártyázni':"Challenge Rat King to a card duel"),(hu?'Clary szabad • Fritz csatlakozott!':"Clary is safe • Fritz has joined you!")]
 function panel(title,body,buttons){
  modal.classList.remove('speaking')
  held=[];modal.innerHTML='<h2>'+title+'</h2>'+body+'<br>'
@@ -396,8 +396,8 @@ function speak(who,line,buttons){
  article.querySelector('strong').textContent=who==='Te'&&!hu?'You':who
  if(!who)article.querySelector('strong').textContent=L('Járókelő','Passerby')
  article.querySelector('p').textContent=line
- if(who==='Te'){const im=new Image();im.src='mc-'+(story.outfit||'academy')+'-avatar.png';im.alt=hu?'Te':'You';article.prepend(im)}else if(portraits[who]){
- const im=new Image();im.src='assets/avatar-headshots/'+portraits[who]+'.webp';im.alt=who;article.prepend(im)
+ if(who==='Te'){const im=new Image();im.src='mc-'+(story.outfit||'academy')+'-avatar.png';im.alt=hu?'Te':'You';article.prepend(im);parent.gameAssets?.watch(im)}else if(portraits[who]){
+ const im=new Image();im.src='assets/avatar-headshots/'+portraits[who]+'.webp';im.alt=who;article.prepend(im);parent.gameAssets?.watch(im)
  }else if(who==='Zesty'){
  const av=document.createElement('canvas');av.width=av.height=180;article.prepend(av)
  const ctx=av.getContext('2d')
@@ -520,7 +520,18 @@ window.addEventListener('keydown',e=>{
  if(room===-7&&!storage&&['KeyM','KeyU','KeyH'].includes(e.code)){e.code==='KeyM'?floorMap():e.code==='KeyH'?toggleGuide():undoGear();e.stopImmediatePropagation();return}
  if(e.code==='Escape'||e.code==='Space'&&questInteract()){e.preventDefault();e.stopImmediatePropagation();if(e.code==='Escape')pause()}
 },true)
+let lastAssetScene=''
 function questFrame(){
+ const assetScene=[room,story.outfit,story.partner,story.dressD,story.solo].join('/')
+ if(assetScene!==lastAssetScene){
+  lastAssetScene=assetScene
+  const images=[heroHeads,limbAtlas,torsoAtlas,npcSheet,rig]
+  if(room<=-1&&room>=-4)images.push(cityArt[-room-1])
+  if(room===-13||room===-12||story.outfit==='island'||withChase()||beachChase())images.push(...seaSheets)
+  if(room===-7||story.outfit==='toy')images.push(toyAtlas,turnAtlas)
+  if(room<=-8&&room>=-11||story.outfit==='winter'||wearingD())images.push(winterAtlas,turnAtlas,dormAtlas,dHeads)
+  images.forEach(img=>{if(img)parent.gameAssets?.watch(img)})
+ }
  let msg=teaTask()||tasks[story.stage],id=closeFixture()
  if(room===-4&&story.tea===1)msg=L('↑ Pláza a park északi oldalán','↑ Plaza on the north side of the park')
  if(room===-8)msg=L('Jobbra a lépcső → 2F','Stairs to the right → 2F')
@@ -1170,7 +1181,7 @@ function withChase(){return !story.solo&&story.partner==='Chase'&&story.island>=
 function beachChase(){return room===-3&&parent.canChallengePartner(story,'Chase')}
 function atGym(a,b){return room===-2&&Math.abs(a/cityScale-220)<82&&b/cityScale<549}
 function seaTask(){
- if(!story.island)return L('Beszélj Pepperminttel az irodában!','Visit Peppermint in her office.')
+ if(!story.island)return L('Beszélj Pepperminttel az irodában!','Visit Peppermint in his office.')
  if(story.island<4)return L('Gym Shark • az állomástól balra','Gym Shark • left of the train station')
  if(story.island===4)return L('Kísérd Chase-t az Akadémiára!','Take Chase to the Academy!')
  return L('Chase • A strandon kihívhatod, ha nem kísér.','Chase • Challenge him on the beach when he is off your team.')
