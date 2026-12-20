@@ -1,4 +1,16 @@
 (()=>{
+ // Register whole sentences before the language observer translates individual words.
+ if(typeof updateHu!=='undefined'){
+  for(const [title,hu] of Object.entries({'Academy':'Akadémia','Living Toy':'Élő Játék','Winter Ball':'Téli Bál','Island Paradise':'Szigeti Paradicsom'})){
+   updateHu['While on the field, gains 1 attack point for each '+title+' card in your hand.']='Amíg a pályán van, minden kézben tartott „'+hu+'” lapod után +1 támadást kap.'
+  }
+  Object.assign(updateHu,{
+   'After a Battle Card attacks, poison it.':'A támadó harci kártya a támadás után mérgezést kap.',
+   'Each turn, give 1 attack to an adjacent Brawler. Choose one if there are several.':'Minden körben adj +1 támadást egy szomszédos Ökölharcosnak. Ha több is van, válassz közülük.',
+   "Swim, Don't Sink · choose an Aqua ally":'Ússz, ne süllyedj el! · Válassz egy víz elemű szövetségest!',
+   'Choose an Aqua Island Paradise fighter to ignore the Island Paradise field effect.':'Válassz egy víz elemű Szigeti Paradicsom harcost, akire nem hat a mező.'
+  })
+ }
  const button=document.getElementById('menu-campaign'),args=new URLSearchParams(location.search)
  args.delete('victory')
  let requested=args.has('campaign'),frame,owner
@@ -17,7 +29,7 @@
   document.querySelectorAll('dialog[open]').forEach(d=>d.close())
   frame=document.createElement('iframe')
   frame.title='Exploration Campaign'
-  frame.src='academy.html?play&v=island1'+(args.has('island')?'&island':'')+(args.has('spar')?'&spar='+encodeURIComponent(args.get('spar')):'')+(args.has('winter')?'&winter':'')+(args.has('toy')?'&toy':'')+(args.has('victory')?'&victory':'')
+  frame.src='academy.html?play&v=island2'+(args.has('island')?'&island':'')+(args.has('spar')?'&spar='+encodeURIComponent(args.get('spar')):'')+(args.has('winter')?'&winter':'')+(args.has('toy')?'&toy':'')+(args.has('victory')?'&victory':'')
   frame.onload=()=>{if(frame){document.getElementById('main-menu-dialog').close();frame.contentWindow.focus()}}
   host.appendChild(frame);host.showModal()
  }

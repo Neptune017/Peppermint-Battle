@@ -513,7 +513,7 @@ function cardCombatStatus(card, owner) {
   if (card.skipAttackThisTurn || card.skipAttackNext) statuses.push(card.skipAttackReason === 'stun' ? 'stun' : 'freeze');
   if (card.cannotMoveUntilTurn > match.turn) statuses.push('root');
   if ((card.protectedBy && owner?.lanes.some((unit) => unit?.instance === card.protectedBy)) ||
-      (match.fieldCard?.id === 'ip-field' && card.title === 'Island Paradise' && !card.ignoresIslandField) ||
+      (islandFieldBypasses(card)) ||
       isEffectProtected(card)) statuses.push('guard');
   if (match.pendingDharmaRevives.some((pending) => pending.dharmaInstance === card.instance)) statuses.push('revive');
   return window.peppermintCombatEffects.status(statuses);
@@ -636,6 +636,10 @@ function newPlayer(isAI, deckId, savedDeck = null, randomizeAvatar = false, form
   const transformationDeck = ascendanceCards.filter(permitted).map(cloneCard);
   const rival = randomizeAvatar ? draftRivalAvatar(deck, transformationDeck, strip && deckId!=='hero-city') : null;
   const opening = (rival?.openingIds || []).map((id) => deck.splice(deck.findIndex((card) => card.id === id), 1)[0]);
+  if (isAI && ratQuest && islandQuest && !sparring && deckId === 'island-paradise' && !opening.some(c=>c.id==='ip-swim-dont-sink')) {
+    const swimIndex=deck.findIndex(c=>c.id==='ip-swim-dont-sink');
+    if(swimIndex>=0)opening.push(deck.splice(swimIndex,1)[0]);
+  }
   const lifeCards = formationMode ? Array(LANE_COUNT).fill(null) : deck.splice(0, 4);
   const hand = shuffleDeck([...opening, ...deck.splice(0, 5 - opening.length)]);
   return { bodyDeck, avatar: rival?.card || null, hand, deck, transformationDeck, life: { middle: lifeCards.slice(0, 3), main: lifeCards[3] ?? null, familiars: [null, null, null] }, lanes: Array(formationMode ? 2 * LANE_COUNT : LANE_COUNT).fill(null), destroyed: [], isAI };
@@ -1015,9 +1019,12 @@ function canTargetFormationZone(attacker, sourceIndex, defender, targetIndex) {
   return distance === 1 || (distance === 0 && attacker.id === 'valhalla-mjolknir');
 }
 function allMiddleLifeGone(player) { return player.life.middle.every((card) => !card); }
+function islandFieldBypasses(card) {
+  return match.fieldCard?.id === 'ip-field' && card?.title === 'Island Paradise' && !card.ignoresIslandField && !card.tentacles;
+}
 function islandParadiseBypassesLane(defender, laneIndex) {
   const blocker = defender?.lanes[laneIndex];
-  return Boolean(match.fieldCard?.id === 'ip-field' && blocker?.title === 'Island Paradise' && !blocker?.ignoresIslandField);
+  return Boolean(islandFieldBypasses(blocker));
 }
 function canAttackMainLife(attacker, laneIndex, defender) {
   if (defender.lanes.some(ActionPack.decoy)) return false;
@@ -1196,6 +1203,16 @@ const formationCardAbilities = {
 };
 
 const sewerMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+// Keep the island visible before playback starts and when WebM is unavailable.
+const islandBackdrop=document.createElement('style');
+document.head.append(islandBackdrop);
+islandBackdrop.sheet.insertRule('body[data-field-theme="ip-field"]{background:#145576 url("assets/backgrounds/island-paradise.webp") center / cover fixed no-repeat !important}');
+islandBackdrop.sheet.insertRule('body[data-field-theme="ip-field"] video[data-field-video="ip-field"]:not(.island-playing){visibility:hidden}');
+const islandVideo=document.querySelector('video[data-field-video="ip-field"]');
+if(islandVideo){
+  islandVideo.addEventListener('playing',()=>islandVideo.classList.add('island-playing'));
+  for(const event of ['pause','error','emptied','waiting','abort'])islandVideo.addEventListener(event,()=>islandVideo.classList.remove('island-playing'));
+}
 function syncFieldBackground() {
   const fieldTheme = match.fieldCard?.id || (match.cup || match.spectating ? 'cup-arena' : 'city-night');
   document.body.dataset.fieldTheme = fieldTheme;
@@ -1503,7 +1520,7 @@ function handActionAvailable(card,owner=match.player) {
     case 'ip-ride-the-wave': return lanes.some((c,i)=>c && !(c.cannotMoveUntilTurn>match.turn) &&
       adjacentZones(i).some(j=>j<3 && !lanes[j] && !familiarAtLane(owner,j)));
     case 'ip-no-pain-no-gain': return hand.length>1 && lanes.some(isBattleCard);
-    case 'ip-swim-dont-sink': return lanes.some(c=>Strip.buffTheme(c,'Island Paradise') && c.element==='Aqua' && !c.ignoresIslandField);
+    case 'ip-swim-dont-sink': return lanes.some(c=>Strip.buffTheme(c,'Island Paradise') && c.element==='Aqua' && !c.ignoresIslandField && !c.tentacles);
     case 'lt-doll-chorus': return lanes.some(c=>c?.title==='Living Toy' && c.type==='Creature');
     case 'lt-wind-up-toy': return destroyed.some(c=>c.title==='Living Toy' && (!owner.bodyDeck || !Strip.outfit(c)) && !hand.some(h=>h.instance===c.instance));
     case 'lt-toy-capsule': return deck.some(c=>c.title==='Living Toy');
@@ -2213,7 +2230,7 @@ function resolveActivateAction(owner, actionInstance) {
     chooseEffect(owner, 'No Pain, No Gain · discard a card', 'Discard one card from your hand, then choose a fighter to gain +1 attack.', discards, (instance) => chooseEffect(owner, 'No Pain, No Gain · choose a fighter', 'Choose one of your fighters to gain +1 attack.', owner.lanes.flatMap((unit, lane) => isBattleCard(unit) ? [{ value: lane, label: unit.name, detail: `${battleZoneLabel(lane)}` }] : []), (lane) => { const discardedIndex = owner.hand.findIndex((card) => card.instance === instance); const target = owner.lanes[Number(lane)]; if (discardedIndex < 0 || !isBattleCard(target) || !owner.hand.includes(action) || match.energy < action.cost) return; const [discarded] = owner.hand.splice(discardedIndex, 1); owner.destroyed.push(discarded); owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); match.energy -= action.cost; addPermanentAttack(target, 1, 'No Pain, No Gain'); render(); playSpecialFx(owner, Number(lane), 'no-pain-no-gain', 'NO PAIN · NO GAIN', { generatedOnly: true, silent: true }); announceEffect(`${target.name} gained 1 attack.`); }));
   }
   else if (action?.id === 'ip-swim-dont-sink' && match.energy >= action.cost) {
-    const choices = owner.lanes.flatMap((unit, lane) => Strip.buffTheme(unit,'Island Paradise') && unit.element === 'Aqua' ? [{ value: lane, label: unit.name, detail: `${battleZoneLabel(lane)} · ignore Island Paradise field effect` }] : []);
+    const choices = owner.lanes.flatMap((unit, lane) => Strip.buffTheme(unit,'Island Paradise') && unit.element === 'Aqua' && !unit.tentacles && !unit.ignoresIslandField ? [{ value: lane, label: unit.name, detail: `${battleZoneLabel(lane)} · ignore Island Paradise field effect` }] : []);
     chooseEffect(owner, "Swim, Don't Sink · choose an Aqua ally", 'Choose an Aqua Island Paradise fighter to ignore the Island Paradise field effect.', choices, (lane) => { const target = owner.lanes[Number(lane)]; if (!target || !owner.hand.includes(action) || match.energy < action.cost) return; target.ignoresIslandField = true; owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); match.energy -= action.cost; render(); playSpecialFx(owner, Number(lane), 'swim-dont-sink', 'SWIM · DON’T SINK', { generatedOnly: true, silent: true }); announceEffect(`${target.name} now ignores the Island Paradise field effect.`); });
   }
   else if (action?.id === 'lt-doll-chorus' && match.energy >= action.cost) {
@@ -2556,7 +2573,7 @@ function aiPositionScore(owner) {
     score += attack * 0.78 + defense * 0.22;
     const target = resolveAttackTarget(rival, { type: 'lane', index: lane }, lane);
     const blocking = target.type === 'lane' ? rival.lanes[target.index] : null;
-    const bypassed = blocking?.protectedBy && rival.lanes.some((unit) => unit?.instance === blocking.protectedBy) || match.fieldCard?.id === 'ip-field' && blocking?.title === 'Island Paradise' && !blocking?.ignoresIslandField;
+    const bypassed = blocking?.protectedBy && rival.lanes.some((unit) => unit?.instance === blocking.protectedBy) || islandFieldBypasses(blocking);
     if (blocking && !bypassed) {
       const targetAttack = effectiveAttack(card, owner, { attacking: true, targetIndex: target.index });
       const targetDefense = effectiveAttack(blocking, rival, { defending: true });
@@ -3172,7 +3189,7 @@ function battle(attacker, index, from, target = { type: 'lane', index }, forced=
     return;
   }
   const natsukiProtected = possibleTarget?.protectedBy && defender.lanes.some((unit) => unit?.instance === possibleTarget.protectedBy);
-  const islandProtected = match.fieldCard?.id === 'ip-field' && possibleTarget?.title === 'Island Paradise' && !possibleTarget?.ignoresIslandField;
+  const islandProtected = islandFieldBypasses(possibleTarget);
   const opposing = natsukiProtected || islandProtected ? null : possibleTarget;
   if (!forced && target.type === 'life' && target.main && !canAttackMainLife(attacker, index, defender)) return;
   if (!forced && target.type === 'life' && !target.main && !canTargetLifeZone(attacker, index, defender, target.index)) return;
@@ -3391,7 +3408,7 @@ function animateAttack(from, index, done, target = { type: 'lane', index }) {
 function npcAttackValue(card, sourceLane, defender, target) {
   const finalTarget = resolveAttackTarget(defender, target, sourceLane);
   const blocking = finalTarget.type === 'lane' ? defender.lanes[finalTarget.index] : null;
-  const bypasses = blocking?.protectedBy && defender.lanes.some((ally) => ally?.instance === blocking.protectedBy) || match.fieldCard?.id === 'ip-field' && blocking?.title === 'Island Paradise' && !blocking?.ignoresIslandField;
+  const bypasses = blocking?.protectedBy && defender.lanes.some((ally) => ally?.instance === blocking.protectedBy) || islandFieldBypasses(blocking);
   if (blocking && !bypasses) {
     const attack = effectiveAttack(card, defender===match.player?match.opponent:match.player, { attacking: true, targetIndex: finalTarget.index });
     const defense = effectiveAttack(blocking, defender, { defending: true });
@@ -3527,6 +3544,10 @@ async function rivalTurn(actor=match.opponent) {
   if (summoned && !await step(() => {
     animateSummon(queue.opponent, summonedLane, summoned).then(()=>fightClock.wait()).then(() => triggerOnSummon(summoned, queue.opponent, summonedLane));
   })) return;
+  if (islandQuest && !sparring && actor===match.opponent && match.fieldCard?.id==='ip-field') {
+    const swim=actor.hand.find(c=>c.id==='ip-swim-dont-sink' && c.cost<=match.energy);
+    if(swim && handActionAvailable(swim,actor) && !await step(()=>activateAction(actor,swim.instance),swim))return;
+  }
   if (!await step(() => runNpcRepositioning(queue.opponent))) return;
   await runNpcAttacks(queue); await fightClock.wait();
   if (!canContinue()) return;
