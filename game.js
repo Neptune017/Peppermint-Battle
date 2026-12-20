@@ -1228,7 +1228,9 @@ if(islandVideo){
   for(const event of ['pause','error','emptied','waiting','abort'])islandVideo.addEventListener(event,()=>islandVideo.classList.remove('island-playing'));
 }
 function syncFieldBackground() {
-  const fieldTheme = match.fieldCard?.id || (match.cup || match.spectating ? 'cup-arena' : ratQuest && sparring==='Dimitri' ? 'boys-dorm' : 'city-night');
+  // Challenge scenery is visual only. Only a played field card changes the rules.
+  const scenery = ratQuest && {Chase:'ip-field', Fritz:'toy-store', Dimitri:'boys-dorm'}[sparring];
+  const fieldTheme = match.fieldCard?.id || (match.cup || match.spectating ? 'cup-arena' : scenery || 'city-night');
   document.body.dataset.fieldTheme = fieldTheme;
   window.duelScenes.sync(match.player&&!match.over&&!match.simulating?fieldTheme:'');
   for (const video of document.querySelectorAll('video[data-field-video]')) {
@@ -4432,6 +4434,8 @@ window.addEventListener('peppermint-collection-change', () => {
 async function warmDuelArt(teams,battle){
  const urls=new Set(),cards=new Set()
  if(ratQuest&&sparring==='Dimitri')urls.add('boys-dorm-day.webp')
+ if(ratQuest&&sparring==='Chase')urls.add('assets/backgrounds/island-paradise.webp')
+ if(ratQuest&&sparring==='Fritz')urls.add('motion/04_toy_store.jpg')
  const add=card=>{
   if(!card?.art||cards.has(card.id))return
   cards.add(card.id)
