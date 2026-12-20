@@ -1,3 +1,64 @@
+const fightClock=(()=>{
+ const timers=new Set(),waiting=[],animations=new Set(),media=new Set()
+ const pop='dialog[open]:not(#result-dialog), #summon-prompt, #effect-toast.visible, #tutorial-bubble:not(.hidden)'
+ let paused=false,context=null
+ const active=()=>!!match.player&&!match.over&&!match.simulating
+ function arm(job){
+  job.start=performance.now()
+  job.id=setTimeout(()=>{
+   sync()
+   if(paused||!timers.has(job))return
+   timers.delete(job)
+   if(job.repeat){job.left=job.repeat;timers.add(job);arm(job)}
+   job.fn()
+  },job.left)
+ }
+ function delay(fn,ms=0,repeat=0){
+  if(!active())return repeat?setInterval(fn,ms):setTimeout(fn,ms)
+  sync()
+  const job={fn,left:ms,repeat}
+  timers.add(job);if(!paused)arm(job);return job
+ }
+ function clear(job){
+  if(timers.delete(job))clearTimeout(job.id)
+  else if(typeof job==='number')clearInterval(job)
+ }
+ function sync(){
+  const blocked=active()&&!!document.querySelector(pop)
+  if(blocked===paused)return
+  paused=blocked
+  if(paused){
+   for(const job of timers){clearTimeout(job.id);job.left=Math.max(0,job.left-(performance.now()-job.start))}
+   for(const a of document.getAnimations()){
+    if(a.playState==='running'&&!a.effect?.target?.closest?.(pop)){a.pause();animations.add(a)}
+   }
+   for(const v of document.querySelectorAll('video'))if(!v.paused&&!v.closest(pop)){v.pause();media.add(v)}
+   if(soundContext?.state==='running'){context=soundContext;context.suspend().catch(()=>{})}
+  }else{
+   for(const a of animations)if(a.playState==='paused'&&a.effect?.target?.isConnected)a.play()
+   animations.clear()
+   for(const v of media)if(v.isConnected)v.play().catch(()=>{})
+   media.clear()
+   if(context){context.resume().catch(()=>{});context=null}
+   for(const job of timers)arm(job)
+   waiting.splice(0).forEach(resolve=>resolve())
+  }
+ }
+ new MutationObserver(sync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','class'],childList:true})
+ for(const name of ['click','keydown','pointerdown','dragstart','drop']){
+  window.addEventListener(name,e=>{
+   sync()
+   if(!paused||e.target.closest?.(pop)||document.querySelector('dialog[open]'))return
+   if(document.querySelector('#summon-prompt')&&!document.querySelector('#effect-toast.visible'))return
+   if(e.target.closest?.('#music-toggle'))return
+   e.stopImmediatePropagation();e.preventDefault()
+  },true)
+ }
+ return {delay,clear,interval:(fn,t)=>delay(fn,t,t),frame:fn=>requestAnimationFrame(time=>{sync();if(paused)waiting.push(()=>requestAnimationFrame(fn));else fn(time)}),
+ wait(){sync();return paused?new Promise(r=>waiting.push(r)):Promise.resolve()},
+ get paused(){sync();return paused}}
+})()
+
 // Retry transient local asset errors before allowing the normal crop/pose fallback.
 const artRetries = new WeakMap();
 document.addEventListener('error', event => {
@@ -10,7 +71,7 @@ document.addEventListener('error', event => {
   event.stopImmediatePropagation();
   artRetries.set(img,count+1);
   const failed = img.src;
-  setTimeout(()=>{
+  fightClock.delay(()=>{
     if (!img.isConnected || img.src !== failed || img.naturalWidth) return;
     url.searchParams.set('retry',String(count+1));
     img.src=url.href;
@@ -236,11 +297,19 @@ const isSewerAvatar = (id) => id === 'academy-ryuu' || id.startsWith('ts-');
 const aemiArtworkIds = new Set(['aemi', 'ts-aemi', 'ts-zodiac-aemi']);
 const profileAvatarId = (id) => id === 'ww-academy-fritz' ? 'academy-fritz' : id;
 window.peppermintProfileAvatarId = profileAvatarId;
-const avatarPortrait = (id) => `assets/avatar-headshots/${profileAvatarId(id)}.webp?v=${id.startsWith('mm-') ? 'mm33' : id.startsWith('hc-') ? 'city7' : profileAvatarId(id) === 'ww-wade' ? '20261213-wade' : ['academy-dimitri', 'wb-dimitri', 'wb-zodiac-dimitri'].includes(profileAvatarId(id)) ? '20261130-dimitri-tattoo' : profileAvatarId(id) === 'peppermint' ? '20261129-peppermint-face' : profileAvatarId(id) === 'academy-fritz' ? '20261127-fritz-familiar' : aemiArtworkIds.has(id) ? '20261127-aemi-details' : '20261127-square-portraits'}`;
+const avatarPortrait = (id) => ['mc-academy','mc-toy','mc-winter'].includes(id)?id+'-avatar.png': `assets/avatar-headshots/${profileAvatarId(id)}.webp?v=${id.startsWith('mm-') ? 'mm33' : id.startsWith('hc-') ? 'city7' : profileAvatarId(id) === 'ww-wade' ? '20261213-wade' : ['academy-dimitri', 'wb-dimitri', 'wb-zodiac-dimitri'].includes(profileAvatarId(id)) ? '20261130-dimitri-tattoo' : profileAvatarId(id) === 'peppermint' ? '20261129-peppermint-face' : profileAvatarId(id) === 'academy-fritz' ? '20261127-fritz-familiar' : aemiArtworkIds.has(id) ? '20261127-aemi-details' : '20261127-square-portraits'}`;
 const isFighterCard = (card) => (card.type || 'Fighter') === 'Fighter' && Boolean(card.role) && displayedCardType(card) === 'Fighter';
 const avatarLabel = (card) => `${card.title ? card.title + ' ' : ''}${card.name}`;
 const playerProfileName = (user) => user?.nickname || user?.email?.split('@')[0] || '';
-function allCardCatalog() { return [...new Map([...Strip.actions,...ActionPack.cards, ...museumCards, ...fairyLibrary, ...heroLibrary, ...toxicSewerLibrary, ...cardLibrary, ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary].map((card) => [card.id, card])).values()]; }
+function explorationCards(){
+ const name=(window.peppermintCurrentUser?.nickname||'').trim()||'Neptune'
+ return [['mc-academy','Academy','Neutral'],['mc-toy','Living Toy','Dark'],['mc-winter','Winter Ball','Glacial']].map(([id,title,element])=>({
+  id,title,element,name,role:id==='mc-winter'?'Blader':'Summoner',type:'Fighter',cost:3,attack:3,maxCopies:1,campaignOnly:true,
+  art:id+'.png',ability:'While on the field, gains 1 attack point for each '+title+' card in your hand.'
+ }))
+}
+window.explorationCards=explorationCards
+function allCardCatalog() { return [...new Map([...Strip.actions,...ActionPack.cards, ...museumCards, ...fairyLibrary, ...heroLibrary, ...toxicSewerLibrary, ...cardLibrary, ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary,...explorationCards()].map((card) => [card.id, card])).values()]; }
 window.peppermintFighterAvatars = () => allCardCatalog()
   .filter((card) => profileAvatarId(card.id) === card.id && (card.title === 'Zodiac Guardian' || isFighterCard(card)))
   .map(({ id, name, title }) => ({ id, name, title, art: avatarPortrait(id) }));
@@ -248,6 +317,10 @@ window.peppermintOwnsAvatar = (id) => {
   if (!id || !window.peppermintCurrentUser) return false;
   const canonical = profileAvatarId(id);
   const collection = window.peppermintCollection;
+  if(['mc-academy','mc-toy','mc-winter'].includes(canonical)){
+    const progress=JSON.parse(localStorage.getItem('academy.quest.1.'+window.peppermintCurrentUser.id)||'{}')
+    if(canonical==='mc-academy'||(canonical==='mc-toy'?progress.stage>=2:progress.tea>=2))return true
+  }
   return collection?.count(canonical) > 0
     || (canonical === 'academy-fritz' && collection?.count('ww-academy-fritz') > 0);
 };
@@ -294,6 +367,11 @@ let selectedBattleMode = 'collection';
 let tutorialLessonIndex = 0;
 let pendingDrawAnimations = [];
 const animatingDrawInstances = new Set();
+let winterQuest=false,ratQuest=false,sparring='',campaignAlly=''
+const campaignOpponent=()=>sparring||(winterQuest?'Magnus':'Rat King')
+const questLang=(h,e)=>localStorage.getItem('peppermint-battle-language')==='hu'?h:e
+const returnQuest=()=>sparring?'./?menu&campaign&spar='+sparring+(campaignStoryKey.startsWith('academy.preview.')?'&victory':''):winterQuest?'./?menu&campaign&winter'+(campaignStoryKey.startsWith('academy.preview.')?'&victory':''):'./?menu&campaign&toy'
+let campaignStoryKey=''
 const match = { turn: 1, turnSerial: 0, active: 'player', energy: 1, maxEnergy: 1, turnEnergyCap: 1, secondPlayerBonusPending: true, player: null, opponent: null, playerDeckId: 'academy', opponentDeckId: 'wild-west', fieldCard: null, pendingDharmaRevives: [], selected: null, attackerLane: null, attackMode: false, attackResolving: false, firstPlayer: 'player', over: false, battleDestroyedCards: 0 };
 let mainLifeChainState = { player: null, opponent: null };
 const battleHistory = [];
@@ -310,11 +388,12 @@ function currentRivalAnimations() {
 function queueRivalAnimation(play) { if(match.simulating)return;
   const queue = currentRivalAnimations();
   if (!queue) return play();
-  const finished = queue.tail.then(() => {
+  const finished = queue.tail.then(async () => {
+    await fightClock.wait();
     if (currentRivalAnimations() !== queue) return;
     const duration = play();
     if (typeof duration === 'number' && duration > 0) {
-      return new Promise((resolve) => window.setTimeout(resolve, duration));
+      return new Promise((resolve) => fightClock.delay(resolve, duration));
     }
     return duration;
   });
@@ -325,7 +404,7 @@ function queueRivalAnimation(play) { if(match.simulating)return;
 async function finishRivalAnimations(queue) {
   while (currentRivalAnimations() === queue) {
     const tail = queue.tail;
-    await tail;
+    await tail; await fightClock.wait();
     if (queue.tail === tail) return;
   }
 }
@@ -518,9 +597,12 @@ function draftRivalAvatar(deck, transformations, strip = false) {
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
-function newPlayer(isAI, deckId, savedDeck = null, randomizeAvatar = false, formationMode = false, strip = false) {
+function newPlayer(isAI, deckId, savedDeck = null, randomizeAvatar = false, formationMode = false, strip = false, ally=false) {
+  const permitted=card=>!!sparring||!ratQuest||(!ally&&!isAI)||!(winterQuest
+    ? (ally?/magnus|rebeccah/i:/dimitri/i).test(card.id+' '+card.name)
+    : ally&&card.id==='lt-rat-king')
   const sourceCards = ['fun', 'mixed'].includes(deckId) ? allCardCatalog() : deckId === 'wild-west' ? wildWestLibrary : deckId === 'island-paradise' ? islandParadiseLibrary : deckId === 'living-toy' ? livingToyLibrary : deckId === 'winter-ball' ? winterBallLibrary : deckId === 'valhalla' ? valhallaLibrary : deckId === 'museum' ? museumDeck : deckId === 'fairy-hunt' ? fairyDeck : deckId === 'hero-city' ? heroDeck : deckId === 'toxic-sewer' ? toxicSewerLibrary : cardLibrary.filter((card) => !['locker-room', 'zodiac-egg'].includes(card.id));
-  const baseCards = sourceCards.filter((card) => card.type !== 'Transformation' && (!Strip.exclusive(card) || strip && Strip.visible(card)));
+  const baseCards = sourceCards.filter((card) => permitted(card) && !card.campaignOnly && !(ratQuest && !sparring && isAI && deckId==='living-toy' && ['lt-scribble','lt-raterrot'].includes(card.id)) && card.type !== 'Transformation' && (!Strip.exclusive(card) || strip && Strip.visible(card)));
   let deckPool;
   if (savedDeck) {
     const catalog = new Map(allCardCatalog().map((card) => [card.id, card]));
@@ -551,7 +633,7 @@ function newPlayer(isAI, deckId, savedDeck = null, randomizeAvatar = false, form
   const ascendanceCards = savedDeck
     ? allCardCatalog().filter((card) => card.type === 'Transformation' && savedDeck.ascendance.includes(card.id))
     : transformationsForDeck(deckId === 'mixed' ? 'fun' : deckId);
-  const transformationDeck = ascendanceCards.map(cloneCard);
+  const transformationDeck = ascendanceCards.filter(permitted).map(cloneCard);
   const rival = randomizeAvatar ? draftRivalAvatar(deck, transformationDeck, strip && deckId!=='hero-city') : null;
   const opening = (rival?.openingIds || []).map((id) => deck.splice(deck.findIndex((card) => card.id === id), 1)[0]);
   const lifeCards = formationMode ? Array(LANE_COUNT).fill(null) : deck.splice(0, 4);
@@ -579,6 +661,19 @@ function beginMatch({ cup=false, playerDeckId, opponentDeckId, collectionOnly, t
   match.formationMode = formationMode;
   match.player = newPlayer(false, playerDeckId, savedDeck, false, formationMode, strip);
   match.opponent = opponent;
+ match.fritz=null;match.fritzPlaying=false
+ if(ratQuest&&campaignAlly){
+  const dimitri=campaignAlly==='Dimitri'
+  match.fritz=newPlayer(false,dimitri?'winter-ball':'living-toy',null,false,false,false,true)
+  match.fritz.avatar=profileResultCharacter(dimitri?'wb-dimitri':'lt-fritz')
+  questBanner(questLang('Te kezdesz • ','You start • ')+campaignAlly+questLang(' minden páros körben',' plays every even turn'))
+ }
+ if(ratQuest&&!sparring){
+ const heroId=winterQuest?'mc-winter':'mc-toy',worldId=winterQuest?'christmas-mall':'toy-store'
+ const openingHero=cloneCard(explorationCards().find(card=>card.id===heroId))
+ match.player.hand.push(openingHero)
+ setSharedField(match.player,worldId,cloneCard(allCardCatalog().find(card=>card.id===worldId)))
+ }
   match.playerDeckName = savedDeck?.name;
   match.playerProfileAvatar = playerAvatar;
   match.playerProfileName = playerProfileName(window.peppermintCurrentUser) || 'YOU';
@@ -644,7 +739,7 @@ function setupTutorialScene(stage) {
   render(); renderTutorialLesson();
 }
 function completeTutorialObjective() { if(!match.tutorialMode || match.over)return; const next=tutorialLessonIndex+1; if(next>=tutorialLessons.length)return; setupTutorialScene(next); }
-function tutorialCompleteAfterEffect(stage,delay=1600) { tutorialBubbleDismissed=true; renderTutorialLesson(); window.setTimeout(()=>{if(match.tutorialMode&&!match.over&&tutorialLessonIndex===stage)completeTutorialObjective();},delay); }
+function tutorialCompleteAfterEffect(stage,delay=1600) { tutorialBubbleDismissed=true; renderTutorialLesson(); fightClock.delay(()=>{if(match.tutorialMode&&!match.over&&tutorialLessonIndex===stage)completeTutorialObjective();},delay); }
 function renderTutorialLesson() {
   if(!match.tutorialMode || match.over)return;
   const lesson=tutorialLessons[tutorialLessonIndex]; if(!lesson)return;
@@ -698,9 +793,9 @@ function tutorialAdvanceAfterSummon(card,lane) {
 function tutorialEndTurn() {
   const stage=tutorialLessonIndex;
   match.active='transition'; match.attackMode=false; match.attackerLane=null; match.selected=null; render();
-  if(stage===3&&tutorialPhase==='wait'){ window.setTimeout(()=>{ startPlayerTurn(); if(match.player.lanes[0])match.player.lanes[0].ready=true; tutorialPhase='attack'; tutorialPromptCopy='Croaktail is ready and softly pulsing. Drag it onto Gummy in the opposing Lane 1. Both started at 1 ATK; Aqua beats Ignis, giving Croaktail +1 ATK for this attack.'; render(); renderTutorialLesson(); },350); return true; }
-  if(stage===1){ const foe=tutorialCard('gummy'); foe.ready=false; match.opponent.lanes[0]=foe; window.setTimeout(()=>{startPlayerTurn(); setupTutorialScene(2);},450); return true; }
-  if(stage===8){ const attacker=match.opponent.lanes[0]; if(attacker){attacker.ready=true; tutorialBubbleDismissed=true; renderTutorialLesson(); animateAttack(match.opponent,0,(target)=>battle(attacker,0,match.opponent,target),{type:'lane',index:0}); window.setTimeout(()=>setupTutorialScene(9),1450);} return true; }
+  if(stage===3&&tutorialPhase==='wait'){ fightClock.delay(()=>{ startPlayerTurn(); if(match.player.lanes[0])match.player.lanes[0].ready=true; tutorialPhase='attack'; tutorialPromptCopy='Croaktail is ready and softly pulsing. Drag it onto Gummy in the opposing Lane 1. Both started at 1 ATK; Aqua beats Ignis, giving Croaktail +1 ATK for this attack.'; render(); renderTutorialLesson(); },350); return true; }
+  if(stage===1){ const foe=tutorialCard('gummy'); foe.ready=false; match.opponent.lanes[0]=foe; fightClock.delay(()=>{startPlayerTurn(); setupTutorialScene(2);},450); return true; }
+  if(stage===8){ const attacker=match.opponent.lanes[0]; if(attacker){attacker.ready=true; tutorialBubbleDismissed=true; renderTutorialLesson(); animateAttack(match.opponent,0,(target)=>battle(attacker,0,match.opponent,target),{type:'lane',index:0}); fightClock.delay(()=>setupTutorialScene(9),1450);} return true; }
   match.active='player'; render(); tutorialWrongAction('End your turn only when the tutorial asks you to.'); return true;
 }
 document.getElementById('tutorial-hide').addEventListener('click',()=>{ tutorialBubbleDismissed=true; document.getElementById('tutorial-bubble').classList.add('hidden'); document.getElementById('tutorial-reopen').classList.remove('hidden'); });
@@ -760,7 +855,7 @@ function libraryCardMarkup(card) {
 const cardLibraryState = { deck: 'all', element: 'all', role: 'all', type: 'all', sort: 'name-asc' };
 function renderCardLibrary(deckId = cardLibraryState.deck) {
   cardLibraryState.deck = deckId;
-  const unique = (cards) => [...new Map(cards.map((card) => [`${card.title}|${card.name}|${card.gender || ''}`, card])).values()];
+  const unique = (cards) => [...new Map(cards.map((card) => [card.campaignOnly?card.id:`${card.title}|${card.name}|${card.gender || ''}`, card])).values()];
   const deckSources = { academy: cardLibrary.filter((card) => card.type !== 'Transformation' && !['locker-room', 'zodiac-egg'].includes(card.id)), 'wild-west': wildWestLibrary.filter((card) => card.type !== 'Transformation'), 'island-paradise': islandParadiseLibrary.filter((card) => card.type !== 'Transformation'), 'living-toy': livingToyLibrary.filter((card) => card.type !== 'Transformation'), 'winter-ball': winterBallLibrary.filter((card) => card.type !== 'Transformation'), valhalla: valhallaLibrary.filter((card) => card.type !== 'Transformation') };
   deckSources.museum=museumDeck.filter(c=>c.type!=='Transformation');
   deckSources['fairy-hunt']=fairyDeck.filter(c=>c.type!=='Transformation');
@@ -768,6 +863,7 @@ function renderCardLibrary(deckId = cardLibraryState.deck) {
   deckSources['action-pack'] = ActionPack.cards;
   deckSources['toxic-sewer'] = toxicSewerLibrary.filter((card) => card.type !== 'Transformation');
   for (const id of Object.keys(deckSources)) deckSources[id] = deckSources[id].filter(Strip.visible);
+  const [academyMC,toyMC]=explorationCards();deckSources.academy.push(academyMC);deckSources['living-toy'].push(toyMC);
   const allMain = unique(Object.values(deckSources).flat());
   const mainSource = deckId === 'all' ? allMain : deckSources[deckId] || deckSources.academy;
   const transformSource = unique(allCardCatalog().filter((card) => card.type === 'Transformation'));
@@ -827,9 +923,9 @@ function cardMarkup(card, enemy = false, compact = false) {
       const small=window.matchMedia('(max-width: 520px)').matches;
       return `<img class="card-art" src="${small?mobile:desktop}" data-mobile-art="${small?'1':'0'}" data-desktop-art="${desktop}" data-original-art="${escapeHTML(card.art)}" onerror="this.onerror=null;this.src=this.dataset.originalArt" alt="${escapeHTML(card.name)}"/>`;
     }
-    if (naturalArtClass || card.pair || Strip.isBody(card)) {
+    if (card.campaignOnly || naturalArtClass || card.pair || Strip.isBody(card)) {
       const imageUrl = card.art.includes('?') ? card.art : cleanArt + '?v=20261122-natural-card-art';
-      return `<img class="card-art ${naturalArtClass || ''}${handArtClass}" src="${imageUrl}" alt="${card.name}" />`;
+      return `<img class="card-art ${naturalArtClass || ''}${handArtClass}" src="${imageUrl}" alt="${escapeHTML(card.name)}" />`;
     }
     const refreshedCrop = card.webpCrops || ['horatio', 'dharma', 'aemi', 'ww-fritz'].includes(card.id);
     const cropExtension = refreshedCrop ? '.webp' : '.jpg';
@@ -845,8 +941,8 @@ function cardMarkup(card, enemy = false, compact = false) {
     const mobileArt = window.matchMedia?.('(max-width: 520px)').matches || false;
     const mobileCrop = crop(`${size}-mobile`);
     const desktopCrop = crop(size);
-    return `<img class="card-art${handArtClass}" src="${mobileArt ? mobileCrop : desktopCrop}" data-mobile-art="${mobileArt ? '1' : '0'}" data-desktop-art="${desktopCrop}" data-original-art="${escapeHTML(card.art)}" onerror="if(this.dataset.mobileArt==='1'){this.dataset.mobileArt='0';this.src=this.dataset.desktopArt;}else if(this.dataset.originalArt){this.onerror=null;this.src=this.dataset.originalArt;}" alt="${card.name}" />`;
-  })() : `<div class="card-art-fallback">${card.name}</div>`;
+    return `<img class="card-art${handArtClass}" src="${mobileArt ? mobileCrop : desktopCrop}" data-mobile-art="${mobileArt ? '1' : '0'}" data-desktop-art="${desktopCrop}" data-original-art="${escapeHTML(card.art)}" onerror="if(this.dataset.mobileArt==='1'){this.dataset.mobileArt='0';this.src=this.dataset.desktopArt;}else if(this.dataset.originalArt){this.onerror=null;this.src=this.dataset.originalArt;}" alt="${escapeHTML(card.name)}" />`;
+  })() : `<div class="card-art-fallback">${escapeHTML(card.name)}</div>`;
   const elementIcon = elementIcons[card.element] ? `<img class="element-icon card-element-icon" src="assets/icons/${elementIcons[card.element]}.webp" alt="${escapeHTML(card.element)}" title="${escapeHTML(card.element)}" />` : '';
   const attackValueClass = attackInfo.change > 0 ? 'attack-value-raised' : attackInfo.change < 0 ? 'attack-value-lowered' : '';
   const attackValueStyle = attackInfo.change > 0 ? 'color:#ffdf70!important;text-shadow:0 0 8px #ffc64777' : attackInfo.change < 0 ? 'color:#ff817d!important;text-shadow:0 0 8px #f04d5c66' : '';
@@ -989,6 +1085,11 @@ function attackBreakdown(card, owner, { attacking = false, defending = false, ta
   if(bonusCity){attack+=bonusCity;addModifier(bonusCity,card.name);}
   const reasons = card.attackBonus ? ['Card effect'] : [];
   const index = owner.lanes.indexOf(card);
+  if(index>=0 && ['mc-academy','mc-toy','mc-winter'].includes(card.id)){
+    const title=card.title
+    const bonus=owner.hand.filter(item=>item.title===title).length
+    if(bonus){attack+=bonus;reasons.push(title+' in hand');addModifier(bonus,title+' in hand')}
+  }
   // Shooter class matchups must use the Fighter being attacked, not the
   // Shooter's facing lane. Outside an attack, show the facing-lane matchup.
   const enemyIndex = attacking && preferredTarget !== null ? preferredTarget : index;
@@ -1306,7 +1407,7 @@ function showCardTooltip(card, event, duelStats) {
   const elementLabel = card.element === 'None' ? 'Neutral' : card.element;
   const typeIcon = cardTypeIcon(card, 'tooltip-field-type-icon');
   const tooltipClass = hasCardClass(card) ? `<span class="tooltip-class-chip">${classIconMarkup(card.role, card.element, 'tooltip-class-icon')}<span>${escapeHTML(card.role)}</span></span>` : '';
-  tooltip.innerHTML = `<button class="tooltip-dismiss" type="button" aria-label="Close card details">×</button><div class="tooltip-art">${artwork}</div><div class="tooltip-body"><div class="tooltip-kicker"><span>${card.title}</span><span class="tooltip-element-chip">${tooltipIcon}${escapeHTML(elementLabel)}</span>${tooltipClass}</div><strong class="tooltip-name">${card.name}</strong><div class="tooltip-type-row">${Strip.exclusive(card)||Strip.isBody(card)?'<b class="strip-tag">STRIP ONLY</b>':''}${typeIcon}<span>${escapeHTML(typeLabel)}</span></div>${details}${classAbility}<div class="tooltip-card-ability"><b>CARD EFFECT</b><span>${Strip.label(abilityCopy || '',match.strip && !!owner)}</span></div>${controls}${card.skipAttackThisTurn ? '<div class="tooltip-modifier frozen-note">Frozen: cannot attack this turn</div>' : ''}${laneIndex >= 0 ? `<div class="tooltip-status">FIELD · ${battleZoneLabel(laneIndex)}</div>` : ''}</div>`;
+  tooltip.innerHTML = `<button class="tooltip-dismiss" type="button" aria-label="Close card details">×</button><div class="tooltip-art">${artwork}</div><div class="tooltip-body"><div class="tooltip-kicker"><span>${card.title}</span><span class="tooltip-element-chip">${tooltipIcon}${escapeHTML(elementLabel)}</span>${tooltipClass}</div><strong class="tooltip-name">${escapeHTML(card.name)}</strong><div class="tooltip-type-row">${Strip.exclusive(card)||Strip.isBody(card)?'<b class="strip-tag">STRIP ONLY</b>':''}${typeIcon}<span>${escapeHTML(typeLabel)}</span></div>${details}${classAbility}<div class="tooltip-card-ability"><b>CARD EFFECT</b><span>${Strip.label(abilityCopy || '',match.strip && !!owner)}</span></div>${controls}${card.skipAttackThisTurn ? '<div class="tooltip-modifier frozen-note">Frozen: cannot attack this turn</div>' : ''}${laneIndex >= 0 ? `<div class="tooltip-status">FIELD · ${battleZoneLabel(laneIndex)}</div>` : ''}</div>`;
   tooltip.classList.toggle('has-controls', Boolean(controls));
   if (typeof tooltip.showPopover === 'function' && !tooltip.matches(':popover-open')) tooltip.showPopover();   tooltip.dataset.previewCard = card.instance; tooltip._anchorElement = event?.target?.closest?.(".duel-card") || event?.target?.closest?.('[data-card-preview]') || document.querySelector(`[data-card-preview="${CSS.escape(card.instance)}"]`); tooltip.classList.toggle('mobile-open', isTouchInput());
   tooltip.classList.add('visible'); tooltip.setAttribute('aria-hidden', 'false'); positionCardTooltip(event);
@@ -1363,7 +1464,7 @@ function showZoneCards(side, zoneKind) {
   document.getElementById('zone-cards').innerHTML = cards.length ? cards.map((card) => {
     const art = card.art ? `<img src="${ActionPack.crop(card)}" alt="" />` : '<span class="zone-card-fallback">✦</span>';
     const stats = card.type === 'Action' ? `Action · no element · ${card.cost} energy` : `${card.role} · ${card.element} · ${card.attack} ATK`;
-    return `<article class="zone-card-row">${art}<div><strong>${card.title} ${card.name}</strong><small>${stats}</small><p>${Strip.label(card.ability,match.strip)}</p></div></article>`;
+    return `<article class="zone-card-row">${art}<div><strong>${card.title} ${escapeHTML(card.name)}</strong><small>${stats}</small><p>${Strip.label(card.ability,match.strip)}</p></div></article>`;
   }).join('') : '<p class="zone-empty">There are no cards in this zone.</p>';
   document.getElementById('zone-dialog').showModal();
 }
@@ -1477,8 +1578,8 @@ function playPendingDrawAnimations() {
     flight.style.left=`${to.left}px`; flight.style.top=`${to.top}px`; flight.style.width=`${to.width}px`; flight.style.height=`${to.height}px`;
     flight.style.transform=`translate(${window.innerWidth-to.left+24}px,0) scale(.36)`;
     target.classList.add('draw-arriving'); document.body.appendChild(flight);
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{flight.style.transform='translate(0,0) scale(1)';}));
-    window.setTimeout(()=>{
+    fightClock.frame(()=>fightClock.frame(()=>{flight.style.transform='translate(0,0) scale(1)';}));
+    fightClock.delay(()=>{
       animatingDrawInstances.delete(draw.instance);
       document.querySelector(`#hand .hand-card[data-id="${draw.instance}"]`)?.classList.remove('draw-arriving');
       flight.remove();
@@ -1491,7 +1592,7 @@ function playPendingDrawAnimations() {
   }
   pending.forEach((draw,index)=>{
     if (index === 0) startAnimation(draw);
-    else window.setTimeout(()=>startAnimation(draw),index*180);
+    else fightClock.delay(()=>startAnimation(draw),index*180);
   });
 }
 let pendingEffectChoice = null;
@@ -1513,18 +1614,18 @@ function playSpecialFx(owner, laneIndex, key, label, { generatedOnly = false, si
         const rows = Math.max(1, Math.round(sheet.naturalHeight / (sheet.naturalWidth / 5))); const frameCount = rows * 5;
         sprite.style.backgroundSize = `500% ${rows * 100}%`; fx.classList.add('has-sprite'); fx.appendChild(sprite);
         let frame = 0; const renderFrame = () => { const col = frame % 5, row = Math.floor(frame / 5); sprite.style.backgroundPosition = `${col * 25}% ${rows === 1 ? 0 : row / (rows - 1) * 100}%`; };
-        renderFrame(); const timer = window.setInterval(() => { frame++; if (frame >= frameCount || !fx.isConnected) { window.clearInterval(timer); if (fx.isConnected) window.setTimeout(() => fx.remove(), 160); return; } renderFrame(); }, 33);
+        renderFrame(); const timer = fightClock.interval(() => { frame++; if (frame >= frameCount || !fx.isConnected) { fightClock.clear(timer); if (fx.isConnected) fightClock.delay(() => fx.remove(), 160); return; } renderFrame(); }, 33);
       };
       sheet.src = `assets/effects/${spriteFile}`;
-    } else window.setTimeout(() => fx.remove(), 1250);
+    } else fightClock.delay(() => fx.remove(), 1250);
     const abilityElements = { aemi:'Ignis',runny:'Aer',berry:'Aqua',frosty:'Glacial',den:'Mind',ryota:'Solar',healer:'Terra',summoner:'Dark',gummy:'Ignis',zoya:'Dark',cooking:'Dark',cotton:'Mind',kage:'Dark',amethyst:'Dark',shielder:'Terra',shooter:'Aer',enchanter:'Mind',trickster:'Dark',blader:'Solar',brawler:'Ignis',peppermint:'Mind','avatar-gem':'Dark','dharma-revival':'Terra','solar-explosion':'Solar' };
     if (!silent) playSfx('special', abilityElements[key] || 'Mind');
     if (!spriteFile) return 1250;
-    window.setTimeout(() => fx.remove(), 1600);
+    fightClock.delay(() => fx.remove(), 1600);
     return 1600;
   };
   if (currentRivalAnimations()) queueRivalAnimation(play);
-  else window.setTimeout(play, 0);
+  else fightClock.delay(play, 0);
 }
 let fieldFxSequence = 0;
 function playFieldActivationFx(fieldId) { if(match.simulating)return;
@@ -1539,7 +1640,7 @@ function animateFieldActivation(fieldId) {
   fx.className = `field-activation-fx field-activation-${fieldId}`;
   fx.innerHTML = `<svg viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#ff657a"/><stop offset=".17" stop-color="#ffbd67"/><stop offset=".34" stop-color="#fff283"/><stop offset=".5" stop-color="#7dffca"/><stop offset=".67" stop-color="#68ddff"/><stop offset=".84" stop-color="#a78bff"/><stop offset="1" stop-color="#ff8de1"/></linearGradient><filter id="${id}-glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g class="field-flow-lines" stroke="url(#${id})" filter="url(#${id}-glow)"><path id="${id}-a" d="M600 350 C480 290 250 200 0 150"/><path id="${id}-b" d="M600 350 C420 350 190 350 0 350"/><path id="${id}-c" d="M600 350 C480 410 250 500 0 550"/><path id="${id}-d" d="M600 350 C720 290 950 200 1200 150"/><path id="${id}-e" d="M600 350 C780 350 1010 350 1200 350"/><path id="${id}-f" d="M600 350 C720 410 950 500 1200 550"/></g><g class="field-flow-particles" fill="url(#${id})"><circle r="6"><animateMotion dur="1.05s" repeatCount="1"><mpath href="#${id}-a"/></animateMotion></circle><circle r="4"><animateMotion dur=".92s" begin=".12s" repeatCount="1"><mpath href="#${id}-b"/></animateMotion></circle><circle r="5"><animateMotion dur="1.15s" begin=".04s" repeatCount="1"><mpath href="#${id}-c"/></animateMotion></circle><circle r="5"><animateMotion dur="1.08s" begin=".08s" repeatCount="1"><mpath href="#${id}-d"/></animateMotion></circle><circle r="6"><animateMotion dur=".95s" begin=".16s" repeatCount="1"><mpath href="#${id}-e"/></animateMotion></circle><circle r="4"><animateMotion dur="1.12s" begin=".05s" repeatCount="1"><mpath href="#${id}-f"/></animateMotion></circle></g><circle class="field-flow-core" cx="600" cy="350" r="20"/><circle class="field-flow-ring" cx="600" cy="350" r="40"/></svg><b>${names[fieldId] || 'FIELD SHIFT'}</b>`;
   host.appendChild(fx);
-  window.setTimeout(() => fx.remove(), 1750);
+  fightClock.delay(() => fx.remove(), 1750);
   return 1750;
 }
 function playHealthPotionFx(owner, index) { if(match.simulating)return;
@@ -1549,7 +1650,7 @@ function playHealthPotionFx(owner, index) { if(match.simulating)return;
   if (!host) return;
   const fx = document.createElement('span'); fx.className = 'health-crystal-fx'; fx.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="crystal-heart" d="M50 86 15 51C-6 24 18 4 39 18l11 11 11-11c21-14 45 6 24 33Z"/><path class="crystal-facet" d="m50 29-13 20 13 37 13-37Z M15 51h70 M37 49l13-20 13 20"/><circle class="crystal-orbit" cx="50" cy="50" r="43"/><path class="crystal-spark" d="M50 1v14M50 85v14M1 50h14M85 50h14M16 16l10 10M74 74l10 10M84 16 74 26M26 74 16 84"/></svg>';
   host.appendChild(fx);
-  window.setTimeout(() => fx.remove(), 1300);
+  fightClock.delay(() => fx.remove(), 1300);
 }
 function playMainLifeChainFx(side, mode) { if(match.simulating)return;
   return queueRivalAnimation(() => animateMainLifeChain(side, mode));
@@ -1563,7 +1664,7 @@ function animateMainLifeChain(side, mode) {
   fx.innerHTML = '<svg viewBox="0 0 200 60" preserveAspectRatio="none"><defs><linearGradient id="chain-metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff7ff"/><stop offset=".34" stop-color="#d9c9e4"/><stop offset=".62" stop-color="#777181"/><stop offset="1" stop-color="#f7ecff"/></linearGradient><filter id="chain-glow"><feGaussianBlur stdDeviation="2.4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g class="chain-lines" fill="none" stroke="url(#chain-metal)" stroke-width="5" stroke-linecap="round" filter="url(#chain-glow)"><path d="M4 18 C34 5 66 40 99 30 S162 7 196 18"/><path d="M4 42 C37 54 65 19 99 30 S165 53 196 42"/></g><g class="chain-links" fill="none" stroke="#fff4ff" stroke-width="1.3" opacity=".8"><path d="M10 16 C40 8 66 37 99 30 S161 11 190 17"/><path d="M10 42 C39 50 68 22 99 30 S160 48 190 42"/></g><g class="chain-lock" filter="url(#chain-glow)"><path d="M92 29v-5a8 8 0 0 1 16 0v5" fill="none" stroke="#fff0ff" stroke-width="3"/><rect x="88" y="28" width="24" height="20" rx="4" fill="#c9b6d8" stroke="#fff4ff" stroke-width="2"/><circle cx="100" cy="37" r="2.4" fill="#402b48"/><path d="M100 39v4" stroke="#402b48" stroke-width="2"/></g><g class="chain-sparks" fill="#fff5ff"><path d="M30 7v8M26 11h8M169 46v8M165 50h8M100 2v6M97 5h6"/></g></svg>';
   host.appendChild(fx);
   playChainTransitionSound(mode);
-  window.setTimeout(() => fx.remove(), 1000);
+  fightClock.delay(() => fx.remove(), 1000);
   return 1000;
 }
 function playChainTransitionSound(mode) {
@@ -1587,7 +1688,7 @@ function playManaPotionFx() { if(match.simulating)return;
   const host = document.querySelector('.energy');
   if (!host) return;
   const fx = document.createElement('span'); fx.className = 'mana-crystal-fx'; fx.innerHTML = '<svg viewBox="0 0 80 100" aria-hidden="true"><path d="M40 4 70 39 40 94 10 39Z"/><path d="m40 4 0 90M10 39h60M40 4 25 39l15 55 15-55Z"/><circle cx="40" cy="47" r="34"/></svg>';
-  host.appendChild(fx); window.setTimeout(() => fx.remove(), 1050);
+  host.appendChild(fx); fightClock.delay(() => fx.remove(), 1050);
 }
 function announceEffect(message) { if(match.simulating)return;
   message = Strip.label(message,match.strip);
@@ -1629,7 +1730,7 @@ function chooseSummonSpot(owner,card,place,legal=i=>!owner.lanes[i],field=owner)
   if(!card)return false;
   const first=owner.lanes.findIndex((_,i)=>legal(i));
   if(first<0)return false;
-  if(owner.isAI){place(first);return true;}
+  if(owner.isAI||match.fritzPlaying){place(first);return true;}
   const cue=activeCombatCue;
   if(cue)cue.waitingForChoice=true;
   function start(){
@@ -1675,7 +1776,7 @@ function chooseEffect(owner, title, copy, choices, callback) {
   }
   title = Strip.label(title,match.strip); copy = Strip.label(copy,match.strip);
   if (!choices.length) { announceEffect('No valid target for this effect.'); return; }
-  if (owner.isAI) { callback(choices[0].value); return; }
+  if (owner.isAI || match.fritzPlaying) { callback(choices[0].value); return; }
   document.getElementById('effect-title').textContent = title;
   document.getElementById('effect-copy').textContent = copy;
   document.getElementById('effect-options').innerHTML = choices.map((choice, index) => {
@@ -1751,7 +1852,7 @@ function resolveSummonBeatcracker(owner, card) {
     owner.destroyed.splice(owner.destroyed.indexOf(card),1); Museum.recovered(owner,card,owner.lanes);
     owner.lanes[lane] = card; card.ready = false; card.attacked = false;
     render(); logBattleEvent(`${battleSideName(owner)} summoned Beatcracker from the Pandemonium Zone.`, owner === match.player ? 'player' : 'enemy');
-    animateSummon(owner, lane, card).then(() => triggerOnSummon(card, owner, lane));
+    animateSummon(owner, lane, card).then(()=>fightClock.wait()).then(() => triggerOnSummon(card, owner, lane));
   });
 }
 function useCooking(owner, actionInstance) {
@@ -1785,7 +1886,7 @@ function resolveUsePlanting(owner, actionInstance) {
       const cardIndex = pile.findIndex((card) => card.instance === instance && card.title === 'Vegcritter');
       if (cardIndex < 0 || owner.lanes[laneIndex] || !owner.hand.includes(action) || match.energy < action.cost) return;
       const [creature] = pile.splice(cardIndex, 1); if(pile===owner.destroyed)Museum.recovered(owner,creature,owner.lanes); owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); owner.lanes[laneIndex] = creature; match.energy -= action.cost;
-      render(); playSpecialFx(owner, laneIndex, 'cotton', 'PLANTING · VEGCRITTER', { generatedOnly: true, silent: true }); animateSummon(owner, laneIndex, creature).then(() => triggerOnSummon(creature, owner, laneIndex));
+      render(); playSpecialFx(owner, laneIndex, 'cotton', 'PLANTING · VEGCRITTER', { generatedOnly: true, silent: true }); animateSummon(owner, laneIndex, creature).then(()=>fightClock.wait()).then(() => triggerOnSummon(creature, owner, laneIndex));
       announceEffect(`${creature.name} was summoned by Planting.`);
     });
   });
@@ -1848,7 +1949,7 @@ function resolveUseAvatarGem(owner, actionInstance) {
     owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); match.energy -= action.cost;
     if (match.collectionOnly && owner === match.player) match.avatarGemUses = (match.avatarGemUses || 0) + 1;
     match.eventActor = owner; match.eventSource = action.name;
-    render(); playSpecialFx(owner, laneIndex, 'avatar-gem', 'AVATAR GEM · TRANSFORM', { silent: true }); animateSummon(owner, laneIndex, transformed).then(() => triggerOnSummon(transformed, owner, laneIndex));
+    render(); playSpecialFx(owner, laneIndex, 'avatar-gem', 'AVATAR GEM · TRANSFORM', { silent: true }); animateSummon(owner, laneIndex, transformed).then(()=>fightClock.wait()).then(() => triggerOnSummon(transformed, owner, laneIndex));
     announceEffect(`${target.name} transformed into a Zodiac Guardian.`);
   });
 }
@@ -1946,7 +2047,7 @@ function activateSewerAction(owner, action) {
         owner.lanes[lane] = revived;
         applyPoison(revived);
         render();
-        animateSummon(owner, lane, revived).then(() => triggerOnSummon(revived, owner, lane));
+        animateSummon(owner, lane, revived).then(()=>fightClock.wait()).then(() => triggerOnSummon(revived, owner, lane));
       },open);
     });
   }
@@ -1976,7 +2077,7 @@ function animateCoinFlip(heads) {
   fx.setAttribute('aria-hidden', 'true');
   fx.innerHTML = `<span class="coin-flip-disc ${heads ? 'coin-heads' : 'coin-tails'}"><i class="coin-flip-face coin-front"><em>VALHALLA</em><b>HEADS</b></i><i class="coin-flip-face coin-back"><em>VALHALLA</em><b>TAILS</b></i></span>`;
   host.appendChild(fx);
-  window.setTimeout(() => fx.remove(), 1500);
+  fightClock.delay(() => fx.remove(), 1500);
   return 1500;
 }
 function resolveEuphoriaAfterAttack(owner, laneIndex) {
@@ -2087,11 +2188,11 @@ function resolveActivateAction(owner, actionInstance) {
     chooseEffect(owner, 'Drinking Tea: quicken a Glacial ally', 'Choose a Glacial fighter to attack on the turn it was summoned.', choices, (lane) => { const target = owner.lanes[Number(lane)]; if (!target || !owner.hand.includes(action) || match.energy < action.cost) return; owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); match.energy -= action.cost; target.ready = true; target.skipAttackThisTurn = false; render(); playSpecialFx(owner, Number(lane), 'frosty', 'DRINKING TEA · QUICKEN', { generatedOnly: true, silent: true }); announceEffect(`${target.name} can act on its first turn.`); });
   }
   else if (action?.id === 'wb-shopping' && match.energy >= action.cost) {
-    owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); match.energy -= action.cost; drawCard(owner, 2); render(); playSpecialFx(owner, -1, 'shopping', 'SHOPPING · TWO FINDS', { generatedOnly: true, silent: true }); announceEffect('Shopping drew 2 cards.'); if (match.tutorialMode && owner===match.player && tutorialLessonIndex===6) { tutorialBubbleDismissed=true; renderTutorialLesson(); window.setTimeout(()=>{ if(match.tutorialMode&&tutorialLessonIndex===6){ tutorialPromptCopy='The two drawn cards have arrived in your hand. Shopping sends itself to the Pandemonium Zone.'; tutorialBubbleDismissed=false; renderTutorialLesson(); window.setTimeout(()=>{if(match.tutorialMode&&tutorialLessonIndex===6)completeTutorialObjective();},1200); } },1100); }
+    owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); match.energy -= action.cost; drawCard(owner, 2); render(); playSpecialFx(owner, -1, 'shopping', 'SHOPPING · TWO FINDS', { generatedOnly: true, silent: true }); announceEffect('Shopping drew 2 cards.'); if (match.tutorialMode && owner===match.player && tutorialLessonIndex===6) { tutorialBubbleDismissed=true; renderTutorialLesson(); fightClock.delay(()=>{ if(match.tutorialMode&&tutorialLessonIndex===6){ tutorialPromptCopy='The two drawn cards have arrived in your hand. Shopping sends itself to the Pandemonium Zone.'; tutorialBubbleDismissed=false; renderTutorialLesson(); fightClock.delay(()=>{if(match.tutorialMode&&tutorialLessonIndex===6)completeTutorialObjective();},1200); } },1100); }
   }
   else if (action?.id === 'wb-merry-christmas' && match.energy >= action.cost) {
     const choices = owner.deck.filter((card) => card.element === 'Glacial').map((card) => ({ value: card.instance, label: card.name, detail: `${card.title} · Glacial` }));
-    chooseEffect(owner, 'Merry Christmas! · choose a Glacial card', 'Search your deck for a Glacial card to add to your hand.', choices, (instance) => { const index = owner.deck.findIndex((card) => card.instance === instance); if (index < 0 || !owner.hand.includes(action) || match.energy < action.cost) return; const [card] = owner.deck.splice(index, 1); owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); owner.hand.push(card); queueDrawAnimation(owner,card); match.energy -= action.cost; render(); playSpecialFx(owner, -1, 'merry-christmas', 'MERRY CHRISTMAS · GIFT FOUND', { generatedOnly: true, silent: true }); announceEffect(`${card.name} was added to your hand.`); });
+    chooseEffect(owner, 'Merry Christmas! · choose a Glacial card', 'Search your deck for a Glacial card to add to your hand.', choices, (instance) => { const index = owner.deck.findIndex((card) => card.instance === instance); if (index < 0 || !owner.hand.includes(action) || match.energy < action.cost) return; const [card] = owner.deck.splice(index, 1); owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); owner.hand.push(card); queueDrawAnimation(owner,card); match.energy -= action.cost; render(); playSpecialFx(owner, -1, 'merry-christmas', 'MERRY CHRISTMAS · GIFT FOUND', { generatedOnly: true, silent: true }); announceEffect(`${escapeHTML(card.name)} was added to your hand.`); });
   }
   else if (action?.id === 'wb-wedding-proposal' && match.energy >= action.cost) {
     const pairs = owner.lanes.flatMap((_, a) => adjacentZones(a).filter((b) => b > a).map((b) => [a, b])).filter(([a,b]) => ['Fighter','Body','Transformation'].includes(owner.lanes[a]?.type) && ['Fighter','Body','Transformation'].includes(owner.lanes[b]?.type));
@@ -2138,7 +2239,7 @@ function resolveActivateAction(owner, actionInstance) {
     });
   }  else if (action?.id === 'lt-toy-capsule' && match.energy >= action.cost) {
     const choices = owner.deck.filter((card) => card.title === 'Living Toy').map((card) => ({ value: card.instance, label: card.name, detail: `${card.title} · ${card.element}` }));
-    chooseEffect(owner, 'Toy Capsule · choose a Living Toy', 'Search your deck for a Living Toy card to add to your hand.', choices, (instance) => { const index = owner.deck.findIndex((card) => card.instance === instance && card.title === 'Living Toy'); if (index < 0 || !owner.hand.includes(action) || match.energy < action.cost) return; const [card] = owner.deck.splice(index, 1); owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); owner.hand.push(card); queueDrawAnimation(owner,card); match.energy -= action.cost; render(); playSpecialFx(owner, -1, 'toy-capsule', 'TOY CAPSULE · PRIZE FOUND', { generatedOnly: true, silent: true }); announceEffect(`${card.name} was added to your hand.`); });
+    chooseEffect(owner, 'Toy Capsule · choose a Living Toy', 'Search your deck for a Living Toy card to add to your hand.', choices, (instance) => { const index = owner.deck.findIndex((card) => card.instance === instance && card.title === 'Living Toy'); if (index < 0 || !owner.hand.includes(action) || match.energy < action.cost) return; const [card] = owner.deck.splice(index, 1); owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); owner.hand.push(card); queueDrawAnimation(owner,card); match.energy -= action.cost; render(); playSpecialFx(owner, -1, 'toy-capsule', 'TOY CAPSULE · PRIZE FOUND', { generatedOnly: true, silent: true }); announceEffect(`${escapeHTML(card.name)} was added to your hand.`); });
   }
   else if (action?.id === 'ww-planting') usePlanting(owner, actionInstance);
   else if (action?.id === 'ww-quick-draw' && match.energy >= action.cost) {
@@ -2147,7 +2248,7 @@ function resolveActivateAction(owner, actionInstance) {
       const card = owner.hand.find((unit) => unit.instance === instance);
       chooseSummonSpot(owner,card,lane=>{
         if (!owner.hand.includes(card) || !owner.hand.includes(action) || match.energy < action.cost) { announceEffect('Quick Draw needs an open Battle Zone and a Wild West fighter in hand.'); return; }
-        owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); owner.hand.splice(owner.hand.indexOf(card), 1); match.energy -= action.cost; card.ready = false; Strip.attach(owner,card,lane); render(); animateSummon(owner, lane, card).then(() => triggerOnSummon(card, owner, lane)); announceEffect(`${card.name} was summoned by Quick Draw.`);
+        owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); owner.hand.splice(owner.hand.indexOf(card), 1); match.energy -= action.cost; card.ready = false; Strip.attach(owner,card,lane); render(); animateSummon(owner, lane, card).then(()=>fightClock.wait()).then(() => triggerOnSummon(card, owner, lane)); announceEffect(`${card.name} was summoned by Quick Draw.`);
       },i=>Strip.laneOK(owner,card,i));
     });
   }
@@ -2194,7 +2295,7 @@ function resolveActivateAction(owner, actionInstance) {
     const enemy = owner === match.player ? match.opponent : match.player; const targets = enemy.lanes.map((card, lane) => card ? { value: lane, label: card.name, detail: `Enemy ${battleZoneLabel(lane)} · −1 attack until your next turn` } : null).filter(Boolean);
     chooseEffect(owner, 'Wanted Poster · mark a target', 'Choose an enemy fighter to lose 1 attack until your next turn.', targets, (lane) => { const target = enemy.lanes[lane]; if (!target || !owner.hand.includes(action) || match.energy < action.cost) return; target.attackBonus = (target.attackBonus || 0) - 1; target.attackBonusSources = [...(target.attackBonusSources || []), 'Wanted Poster']; target.attackBonusModifiers = [...(target.attackBonusModifiers || []), { amount: -1, source: 'Wanted Poster', expiresTurn: match.turn + 1 }]; owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); match.energy -= action.cost; render(); announceEffect(`${target.name} lost 1 attack until your next turn.`); });
   }
-  else if (action?.id === 'academy-grounds' && match.energy >= action.cost) { owner.hand.splice(owner.hand.indexOf(action), 1); match.energy -= action.cost; setSharedField(owner, 'academy-grounds', action); render(); playFieldActivationFx('academy-grounds'); announceEffect('Academy Hall is now the shared field. Academy cards gain +1 attack while at least one Academy card is on the field.'); if (match.tutorialMode && owner===match.player && tutorialLessonIndex===7) { tutorialPhase='field-reveal'; tutorialBubbleDismissed=true; renderTutorialLesson(); window.setTimeout(()=>{ if(match.tutorialMode&&tutorialLessonIndex===7){ tutorialPhase='attack'; tutorialPromptCopy='Academy Hall is active. Fritz and Bandito each started at 1 ATK; the field raises Academy Fritz to 2 ATK. Drag Fritz onto Bandito in Lane 1.'; tutorialBubbleDismissed=false; render(); renderTutorialLesson(); } },1600); } }
+  else if (action?.id === 'academy-grounds' && match.energy >= action.cost) { owner.hand.splice(owner.hand.indexOf(action), 1); match.energy -= action.cost; setSharedField(owner, 'academy-grounds', action); render(); playFieldActivationFx('academy-grounds'); announceEffect('Academy Hall is now the shared field. Academy cards gain +1 attack while at least one Academy card is on the field.'); if (match.tutorialMode && owner===match.player && tutorialLessonIndex===7) { tutorialPhase='field-reveal'; tutorialBubbleDismissed=true; renderTutorialLesson(); fightClock.delay(()=>{ if(match.tutorialMode&&tutorialLessonIndex===7){ tutorialPhase='attack'; tutorialPromptCopy='Academy Hall is active. Fritz and Bandito each started at 1 ATK; the field raises Academy Fritz to 2 ATK. Drag Fritz onto Bandito in Lane 1.'; tutorialBubbleDismissed=false; render(); renderTutorialLesson(); } },1600); } }
   else if (action?.id === 'ip-field' && match.energy >= action.cost) { owner.hand.splice(owner.hand.indexOf(action), 1); match.energy -= action.cost; setSharedField(owner, 'ip-field', action); render(); playFieldActivationFx('ip-field'); announceEffect('Island Paradise is now the shared field. Its fighters on both sides cannot be targeted, but do not defend their Life Zones.'); }
   else if (action?.id === 'toy-store' && match.energy >= action.cost) { owner.hand.splice(owner.hand.indexOf(action), 1); match.energy -= action.cost; setSharedField(owner, 'toy-store', action); render(); playFieldActivationFx('toy-store'); announceEffect('Toy Store is now the shared field. All 1-cost Fighters and Creatures on both sides gain +1 attack.'); }
   else if (action?.id === 'cactus-creek' && match.energy >= action.cost) { owner.hand.splice(owner.hand.indexOf(action), 1); match.energy -= action.cost; setSharedField(owner, 'cactus-creek', action); render(); playFieldActivationFx('cactus-creek'); announceEffect('Cactus Creek is now the shared field. Wild West cards in Battle Zones gain +1 attack during the opponent’s turn.'); }
@@ -2224,7 +2325,7 @@ function resolveUseLockerRoom(owner, actionInstance) {
       owner.lanes[lane] = null; owner.destroyed.push(current); owner.hand.splice(owner.hand.indexOf(action), 1); owner.destroyed.push(action); match.energy -= action.cost;
       replacement.ready = true; replacement.attacked = false; replacement.skipAttackThisTurn = false; replacement.skipAttackNext = false; owner.lanes[lane] = replacement;
       render(); playSpecialFx(owner, lane, 'avatar-gem', 'LOCKER ROOM · REPLACEMENT', { generatedOnly: true, silent: true });
-      animateSummon(owner, lane, replacement).then(() => triggerOnSummon(replacement, owner, lane));
+      animateSummon(owner, lane, replacement).then(()=>fightClock.wait()).then(() => triggerOnSummon(replacement, owner, lane));
       announceEffect(`${replacement.title} ${replacement.name} entered the field through Locker Room.`);
     });
   });
@@ -2279,7 +2380,7 @@ function animateShatter(source, element, variant = '') {
     overlay.classList.remove('shatter-hold-overlay');
     if (!overlay.isConnected) document.body.appendChild(overlay);
     const duration = shatterDuration + 115;
-    window.setTimeout(() => overlay.remove(), duration);
+    fightClock.delay(() => overlay.remove(), duration);
     return duration;
   };
   if (activeCombatCue && !activeCombatCue.shown) {
@@ -2634,7 +2735,7 @@ function resolveSewerSummon(card, owner, opponent) {
     owner.lanes[openLane] = frog;
     render();
     showCombatCue(frog, owner, openLane);
-    animateSummon(owner, openLane, frog).then(() => triggerOnSummon(frog, owner, openLane));
+    animateSummon(owner, openLane, frog).then(()=>fightClock.wait()).then(() => triggerOnSummon(frog, owner, openLane));
     announceEffect('Frog joined the field for free.');
   },i=>!owner.lanes[i]&&!familiarAtLane(owner,i));
 }
@@ -2892,7 +2993,7 @@ function resolveDharmaRevives(owner) {
       if (!showCombatCue(owner.lanes[dharmaLane], owner, dharmaLane, [combatLane(owner, openLane)])) {
         playSpecialFx(owner, openLane, 'dharma-revival', 'DHARMA · REVIVAL');
       }
-      animateSummon(owner, openLane, revived).then(() => triggerOnSummon(revived, owner, openLane));
+      animateSummon(owner, openLane, revived).then(()=>fightClock.wait()).then(() => triggerOnSummon(revived, owner, openLane));
     }))announceEffect('Dharma could not revive the chosen card because all Battle Zones are occupied.');
   }
 }
@@ -3022,7 +3123,7 @@ function collectLifeCard(owner, laneIndex, main = false) {
     // on the freshly rendered main-life element and prevent a duplicate render-triggered effect.
     mainLifeChainState[side] = false;
     if (currentRivalAnimations()) playMainLifeChainFx(side, 'break');
-    else window.requestAnimationFrame(() => window.requestAnimationFrame(() => playMainLifeChainFx(side, 'break')));
+    else fightClock.frame(() => fightClock.frame(() => playMainLifeChainFx(side, 'break')));
   }
   delete card.poisonTurns;
   owner.hand.push(card);
@@ -3053,7 +3154,7 @@ function battle(attacker, index, from, target = { type: 'lane', index }, forced=
     const hopkinIndex = defender.hand.findIndex((card) => card.id === 'ww-hopkin'); const lane = target.main ? index : target.index;
     if (hopkinIndex >= 0 && lane >= 0 && lane < 3 && !defender.lanes[lane]) {
       const [hopkin] = defender.hand.splice(hopkinIndex, 1); hopkin.ready = false; defender.lanes[lane] = hopkin; target = { type: 'lane', index: lane };
-      render(); showCombatCue(hopkin, defender, lane); animateSummon(defender, lane, hopkin).then(() => triggerOnSummon(hopkin, defender, lane)); announceEffect('Hopkin jumped in to defend the Life Zone.');
+      render(); showCombatCue(hopkin, defender, lane); animateSummon(defender, lane, hopkin).then(()=>fightClock.wait()).then(() => triggerOnSummon(hopkin, defender, lane)); announceEffect('Hopkin jumped in to defend the Life Zone.');
     }
   }
   const targetLane = target.type === 'lane' ? target.index : -1;
@@ -3088,7 +3189,7 @@ function battle(attacker, index, from, target = { type: 'lane', index }, forced=
   const celebrateLife=()=>{if(from.celebrating&&!isEffectProtected(attacker))addPermanentAttack(attacker,1,"Champion’s Celebration");};
   if (target.type === 'life') {
     if(target.main?defender.life.main:defender.life.middle[target.index])celebrateLife();
-    if (from===match.player && match.tutorialMode && tutorialLessonIndex===4) window.setTimeout(completeTutorialObjective,120);
+    if (from===match.player && match.tutorialMode && tutorialLessonIndex===4) fightClock.delay(completeTutorialObjective,120);
     if (target.main) {
       const revealDelay = collectLifeCard(defender, -1, true);
       resolveEuphoriaAfterAttack(from, index);
@@ -3108,7 +3209,7 @@ function battle(attacker, index, from, target = { type: 'lane', index }, forced=
   if (attacker.id === 'ww-sunnythorn' && loseAttacker && opposing) { opposing.attackBonus = (opposing.attackBonus || 0) - 1; opposing.attackBonusSources = [...(opposing.attackBonusSources || []), attacker.name]; opposing.attackBonusModifiers = [...(opposing.attackBonusModifiers || []), { amount: -1, source: attacker.name }]; showCombatCue(attacker, from, index, [combatLane(defender, targetLane)]); announceEffect(`${opposing.name} loses 1 attack to Sunnythorn.`); }
   if (loseDefender) {
     destroyUnit(defender, targetLane, true, attacker);
-    if (from===match.player && match.tutorialMode && ((tutorialLessonIndex===2)||(tutorialLessonIndex===3)||(tutorialLessonIndex===7)||(tutorialLessonIndex===9)||(tutorialLessonIndex===14)||(tutorialLessonIndex===15))) window.setTimeout(completeTutorialObjective,120);
+    if (from===match.player && match.tutorialMode && ((tutorialLessonIndex===2)||(tutorialLessonIndex===3)||(tutorialLessonIndex===7)||(tutorialLessonIndex===9)||(tutorialLessonIndex===14)||(tutorialLessonIndex===15))) fightClock.delay(completeTutorialObjective,120);
     if (attacker.id === 'ip-brody') { attacker.attackBonus = (attacker.attackBonus || 0) + 1; attacker.attackBonusModifiers = [...(attacker.attackBonusModifiers || []), { amount: 1, source: attacker.name }]; attacker.attackBonusSources = [...(attacker.attackBonusSources || []), attacker.name]; showCombatCue(attacker, from, index); announceEffect('Brody gained 1 attack for destroying a card.'); }
     if (attacker.id === 'ip-floatbite') { const owner = from; const targets = adjacentZones(index).filter((slot) => owner.lanes[slot]?.role === 'Brawler' && owner.lanes[slot]?.element === 'Aqua').map((slot) => ({ value: slot, label: owner.lanes[slot].name, detail: `${battleZoneLabel(slot)} · +1 attack` })); if (targets.length) trackCombatCue(attacker, owner, index, () => chooseEffect(owner, 'Floatbite: tide of strength', 'Choose an adjacent Aqua Brawler to gain +1 attack.', targets, (slot) => { const ally = owner.lanes[slot]; ally.attackBonus = (ally.attackBonus || 0) + 1; ally.attackBonusModifiers = [...(ally.attackBonusModifiers || []), { amount: 1, source: attacker.name }]; ally.attackBonusSources = [...(ally.attackBonusSources || []), attacker.name]; render(); })); }
   }
@@ -3202,9 +3303,9 @@ function animateSummon(owner, index, card) { if(match.simulating)return Promise.
     summoned?.classList.add('summon-pop');
     const played = summoned && window.peppermintSummonEffects?.play(lane, summoned, card.element);
     const glyphs = { Ignis: '✹', Glacial: '❄', Terra: '✿', Aer: '〰', Aqua: '◉', Mind: '✧', Dark: '◐', Solar: '☼' };
-    if (lane && !played) { const burst = document.createElement('div'); burst.className = `element-burst summon-burst effect-${card.element.toLowerCase()}`; burst.innerHTML = `<span>${glyphs[card.element] || '✧'}</span><i></i><i></i><i></i><i></i>`; lane.appendChild(burst); window.setTimeout(() => burst.remove(), owner.isAI ? 1500 : 1050); }
+    if (lane && !played) { const burst = document.createElement('div'); burst.className = `element-burst summon-burst effect-${card.element.toLowerCase()}`; burst.innerHTML = `<span>${glyphs[card.element] || '✧'}</span><i></i><i></i><i></i><i></i>`; lane.appendChild(burst); fightClock.delay(() => burst.remove(), owner.isAI ? 1500 : 1050); }
     playSfx('summon', card.element);
-    return new Promise((resolve) => window.setTimeout(resolve, currentRivalAnimations() ? (owner.isAI ? 1500 : 1050) : owner.isAI ? 1250 : 850));
+    return new Promise((resolve) => fightClock.delay(resolve, currentRivalAnimations() ? (owner.isAI ? 1500 : 1050) : owner.isAI ? 1250 : 850));
   };
   if (currentRivalAnimations()) {
     if (owner.isAI) {
@@ -3283,7 +3384,7 @@ function animateAttack(from, index, done, target = { type: 'lane', index }) {
     if (!match.spectating && from === match.opponent) document.getElementById('phase-label').textContent = 'RIVAL ATTACK';
     if (vectorStrike) return vectorStrike;
     playSfx('attack', element);
-    window.setTimeout(resolveImpact, 740);
+    fightClock.delay(resolveImpact, 740);
     return 1000;
   });
 }
@@ -3351,10 +3452,10 @@ async function rivalTurn(actor=match.opponent) {
   rivalAnimations = queue;
   const canContinue = () => currentRivalAnimations() === queue && !match.over;
   const step = async (action,preview) => {
-    if (!canContinue()) return false;
+    await fightClock.wait(); if (!canContinue()) return false;
     if(preview?.type==='Action' && (preview.cost>match.energy || !handActionAvailable(preview,actor))) return true;
     if(preview?.type==='Action' && !match.simulating)await window.actionFlash?.(preview);
-    if(!canContinue())return false;
+    await fightClock.wait(); if(!canContinue())return false;
     action();
     await finishRivalAnimations(queue);
     return canContinue();
@@ -3366,8 +3467,8 @@ async function rivalTurn(actor=match.opponent) {
   if (!await step(() => resolvePoisonAtTurnStart(actor))) return;
   drawCard(actor);
   refreshAttackStatuses(actor);
-  if(match.spectating&&!match.simulating){render();await new Promise(r=>setTimeout(r,700));}
-  await waitForAiSummonAnimations();
+  if(match.spectating&&!match.simulating){render();await new Promise(r=>fightClock.delay(r,700));}
+  await waitForAiSummonAnimations(); await fightClock.wait();
   if (!await step(() => resolveDharmaRevives(actor))) return;
   if (!await step(() => activateIslandTurnEffects(actor))) return;
   if (!await step(() => runNpcRepositioning(actor))) return;
@@ -3424,10 +3525,10 @@ async function rivalTurn(actor=match.opponent) {
   }
   render();
   if (summoned && !await step(() => {
-    animateSummon(queue.opponent, summonedLane, summoned).then(() => triggerOnSummon(summoned, queue.opponent, summonedLane));
+    animateSummon(queue.opponent, summonedLane, summoned).then(()=>fightClock.wait()).then(() => triggerOnSummon(summoned, queue.opponent, summonedLane));
   })) return;
   if (!await step(() => runNpcRepositioning(queue.opponent))) return;
-  await runNpcAttacks(queue);
+  await runNpcAttacks(queue); await fightClock.wait();
   if (!canContinue()) return;
   rivalAnimations = null;
   if(match.spectating){HeroCity.end(actor);return;}
@@ -3438,11 +3539,24 @@ async function rivalTurn(actor=match.opponent) {
     render();
     return;
   }
+  if(match.fritzPlaying&&actor===match.player){
+   HeroCity.end(actor);clearTemporaryAttackModifiers(actor)
+   match.fritzPlaying=false;swapHands();match.active='transition'
+   questBanner(campaignOpponent());render();fightClock.delay(rivalTurn,500);return
+  }
   HeroCity.end(match.opponent);
   startPlayerTurn();
 }
 function startPlayerTurn() {
   match.turn++;
+  if(match.fritz&&match.turn%2===0){
+   clearTemporaryAttackModifiers(match.player);clearTemporaryAttackModifiers(match.opponent);
+   match.maxEnergy=Math.min(10,match.maxEnergy+1)
+   match.active='transition';match.fritzPlaying=true;swapHands()
+   questBanner(campaignAlly+' • '+match.turn)
+   render();fightClock.delay(()=>rivalTurn(match.player),450);return
+  }
+  if(match.fritz)questBanner(questLang('Te következel • ','Your turn • ')+match.turn)
   clearTemporaryAttackModifiers(match.player); clearTemporaryAttackModifiers(match.opponent);
   ActionPack.expire(match.player);
   logBattleEvent('Your turn began.', 'player');
@@ -3455,9 +3569,19 @@ function startPlayerTurn() {
   activateIslandTurnEffects(match.player);
   drawCard(match.player); match.drawn = true; render(); enforceHandLimit();
 }
-function endPlayerTurn() { if (match.active !== 'player' || match.over || match.attackResolving) return; if (match.tutorialMode) { if ([1,8].includes(tutorialLessonIndex) || (tutorialLessonIndex===3&&tutorialPhase==='wait')) tutorialEndTurn(); else tutorialWrongAction('Do the action shown in the center message before ending your turn.'); return; } if (match.player.hand.length > MAX_HAND_SIZE) { pendingEndTurnAfterDiscard = true; enforceHandLimit(); return; } HeroCity.end(match.player); clearTemporaryAttackModifiers(match.player); match.active = 'transition'; match.attackMode = false; match.attackerLane = null; match.selected = null; render(); window.setTimeout(rivalTurn, 500); }
+function endPlayerTurn() { if(match.fritzPlaying)return;if(match.fritz&&match.active==='player'&&match.player.hand.length<=MAX_HAND_SIZE)questBanner(campaignOpponent()+questLang(' • ellenfél',' • opponent')); if (match.active !== 'player' || match.over || match.attackResolving) return; if (match.tutorialMode) { if ([1,8].includes(tutorialLessonIndex) || (tutorialLessonIndex===3&&tutorialPhase==='wait')) tutorialEndTurn(); else tutorialWrongAction('Do the action shown in the center message before ending your turn.'); return; } if (match.player.hand.length > MAX_HAND_SIZE) { pendingEndTurnAfterDiscard = true; enforceHandLimit(); return; } HeroCity.end(match.player); clearTemporaryAttackModifiers(match.player); match.active = 'transition'; match.attackMode = false; match.attackerLane = null; match.selected = null; render(); fightClock.delay(rivalTurn, 500); }
 function endMatch(won, revealDelay = 0, formationResult = null) {
   if(match.over)return;
+  if(match.fritzPlaying){match.fritzPlaying=false;swapHands()}
+  if(sparring){
+   document.getElementById('restart').textContent=questLang('Vissza','Return')
+   document.getElementById('duo-turn')?.remove()
+  }
+  if(ratQuest&&!sparring){
+   if(won){const s=JSON.parse(localStorage.getItem(campaignStoryKey));if(winterQuest){s.tea=4;s.partner='Dimitri';s.dressD=false;s.afterBall=true}else{s.stage=4;s.welcomed=false;s.uniform=false}localStorage.setItem(campaignStoryKey,JSON.stringify(s))}
+   questBanner(won?winterQuest?'Dimitri ✓':'Fritz ✓':questLang('Próbáld újra!','Try again!'))
+   document.getElementById('restart').textContent=winterQuest?'CINNAMON ROLL':'TOY LAND'
+  }
   if(match.spectating){match.simWinner=won?match.player:match.opponent;match.over=true;return;}
   if(match.cup)window.recordCup(won);
   match.over = true;
@@ -3481,7 +3605,7 @@ function endMatch(won, revealDelay = 0, formationResult = null) {
   };
   const queue = currentRivalAnimations();
   if (queue) finishRivalAnimations(queue).then(reveal);
-  else if (revealDelay) window.setTimeout(reveal, revealDelay);
+  else if (revealDelay) fightClock.delay(reveal, revealDelay);
   else result.showModal();
 }
 function setResultCharacterArt(playerWon) {
@@ -3533,6 +3657,7 @@ function profileResultCharacter(avatarId) {
 }
 
 function resultCharacterPath(card, outcome) {
+  if(['mc-academy','mc-toy','mc-winter'].includes(card.id))return outcome==='loss'&&match.strip&&Strip.showLoss()?'mc-academy-strip-loss.png':card.id+'-'+outcome+'.png'
   if (match.strip && Strip.showLoss() && outcome === 'loss' && !(card.id.startsWith('hc-') && window.peppermintCurrentUser?.cardGender==='female') && !Strip.childAvatar(card) && stripAssets.loss[card.name]) return 'assets/strip/loss/'+stripAssets.loss[card.name]+'.webp';
   const assetId = characterArtAliases[card.id] || card.id;
   return `assets/result-characters/${assetId}-${outcome}.webp?v=${poseArtVersion(assetId, 'variants-v6')}`;
@@ -3541,7 +3666,7 @@ function resultCharacterPath(card, outcome) {
 function setResultCharacterImage(elementId, card, outcome) {
   const image = document.getElementById(elementId);
   if (!image || !card) return;
-  image.src = resultCharacterPath(card, outcome);
+  image.classList.toggle('mc-full',['mc-academy','mc-toy','mc-winter'].includes(card.id));image.src = resultCharacterPath(card, outcome);
   image.alt = `${card.title ? card.title + ' ' : ''}${card.name} ${outcome === 'victory' ? 'celebrating' : 'defeated'}`;
 }
 
@@ -4117,9 +4242,9 @@ const versusStanceFrames = new Map([
 function setVersusCharacterImage(elementId, card) {
   const image = document.getElementById(elementId);
   const assetId = characterArtAliases[card.id] || card.id;
-  const frame = versusStanceFrames.get(assetId);
+  const frame = versusStanceFrames.get(assetId);image.classList.toggle('mc-full',['mc-academy','mc-toy','mc-winter'].includes(card.id));
   const fallback = resultCharacterPath(card, 'victory');
-  const url = frame ? `assets/versus-characters/${assetId}.webp?v=${assetId.startsWith('mm-')?'mm33':poseArtVersion(assetId, 'stances-v9')}&vs=12` : fallback;
+  const url = ['mc-academy','mc-toy','mc-winter'].includes(card.id)?card.id+'-vs.png':frame ? `assets/versus-characters/${assetId}.webp?v=${assetId.startsWith('mm-')?'mm33':poseArtVersion(assetId, 'stances-v9')}&vs=12` : fallback;
   if (image.dataset.versusArt !== url || (image.complete && !image.naturalWidth)) {
     image.dataset.versusArt = url;
     if (frame) {
@@ -4152,6 +4277,10 @@ function updateVersusPlayer() {
   const { collectionOnly, playerDeckId } = pendingBattle;
   const user = window.peppermintCurrentUser;
   pendingBattle.playerAvatar = ownedProfileAvatar(user);
+  if(ratQuest){
+   const selected='mc-'+(JSON.parse(localStorage.getItem(campaignStoryKey)||'{}').outfit||(sparring?'academy':winterQuest?'winter':'toy'))
+   pendingBattle.playerAvatar=profileResultCharacter(selected)
+  }
   const playerCard = pendingBattle.playerAvatar || profileResultCharacter('peppermint');
   setVersusCharacterImage('versus-player-art', playerCard);
   document.getElementById('versus-player-name').textContent = playerProfileName(user) || 'YOU';
@@ -4166,7 +4295,7 @@ function updateVersusPlayer() {
   }
 
   const previous = versusDeck.value;
-  const slots = window.peppermintCollection?.battleDeckSlots(pendingBattle?.strip) || [];
+  const slots = (ratQuest ? window.peppermintCollection?.explorationDecks() : window.peppermintCollection?.battleDeckSlots(pendingBattle?.strip)) || [];
   const options = slots.map((slot) => {
     const option = new Option(slot.name + ' · ' + slot.count, slot.id);
     option.disabled = !slot.legal || slot.count < 20 || slot.count > 40;
@@ -4182,8 +4311,12 @@ function updateVersusPlayer() {
   updateVersusStart();
 }
 
+function selectedVersusDeck(){
+  const collection=window.peppermintCollection
+  return ratQuest ? collection?.explorationDeck(versusDeck.value) : collection?.battleDeck(versusDeck.value,pendingBattle?.strip)
+}
 function updateVersusStart() {
-  const savedDeck = window.peppermintCollection?.battleDeck(versusDeck.value,pendingBattle?.strip);
+  const savedDeck = selectedVersusDeck();
   const deckAvailable = Boolean(window.peppermintCurrentUser && savedDeck);
   versusStart.disabled = pendingBattle.collectionOnly && !deckAvailable;
   document.getElementById('versus-deck-hint').classList.toggle('hidden', !versusStart.disabled);
@@ -4192,7 +4325,7 @@ function updateVersusStart() {
 function showVersus() {
   const strip = ['strip','strip-test','hybrid','hybrid-custom'].includes(selectedBattleMode);
   if (strip && !Strip.enabled()) return;
-  const collectionOnly = ['collection', 'strip', 'formation-custom','hybrid-custom'].includes(selectedBattleMode);
+  const collectionOnly = ratQuest || ['collection', 'strip', 'formation-custom','hybrid-custom'].includes(selectedBattleMode);
   if (collectionOnly && !window.peppermintCurrentUser) {
     window.requirePeppermintSignIn?.();
     return;
@@ -4202,7 +4335,7 @@ function showVersus() {
   const playerDeckId = tutorialMode ? 'academy' : selectedPlayerDeck;
   const opponentDeckId = tutorialMode ? 'wild-west' : selectedRivalDeck;
   const opponent = newPlayer(true, opponentDeckId, null, !tutorialMode, formationMode, strip);
-  if (!opponent.avatar) opponent.avatar = profileResultCharacter(tutorialMode ? 'ww-rick' : 'peppermint');
+  if(ratQuest)opponent.avatar=profileResultCharacter(sparring?(winterQuest?'wb-dimitri':'lt-fritz'):(winterQuest?'wb-magnus':'lt-rat-king')); if (!opponent.avatar) opponent.avatar = profileResultCharacter(tutorialMode ? 'ww-rick' : 'peppermint');
   pendingBattle = { strip, stripAccount: window.peppermintCurrentUser?.id, collectionOnly, tutorialMode, formationMode, playerDeckId, opponentDeckId, opponent };
   versusDeck.replaceChildren();
   updateVersusPlayer();
@@ -4210,11 +4343,11 @@ function showVersus() {
   document.getElementById('versus-rival-name').textContent = avatarLabel(opponent.avatar);
   document.getElementById('versus-rival-deck-name').textContent = deckNames[opponentDeckId];
   document.getElementById('deck-select-dialog').close('versus');
-  window.setupVS?.();
+  if(!ratQuest)window.setupVS?.();
   versusDialog.showModal();
 }
 
-function backFromVersus() {
+function backFromVersus() {if(ratQuest){leaveCampaignDuel();return}
   if(window.backToCup?.())return;
   versusDialog.close();
   pendingBattle = null;
@@ -4230,9 +4363,9 @@ window.addEventListener('peppermint-collection-change', () => {
 });
 versusStart.addEventListener('click', () => {
   if (!pendingBattle) return;
-  const savedDeck = pendingBattle.cup ? pendingBattle.saved : pendingBattle.collectionOnly ? window.peppermintCollection?.battleDeck(versusDeck.value,pendingBattle?.strip) : null;
+  const savedDeck = pendingBattle.cup ? pendingBattle.saved : pendingBattle.collectionOnly ? selectedVersusDeck() : null;
   if (pendingBattle.collectionOnly && (!window.peppermintCurrentUser || !savedDeck)) {
-    updateVersusStart();
+    updateVersusPlayer();
     return;
   }
   const battle = pendingBattle;
@@ -4261,3 +4394,49 @@ function applyGameTerminology(root = document.body) {
 applyGameTerminology();
 new MutationObserver(() => applyGameTerminology()).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['title', 'aria-label', 'alt'] });
 
+
+function swapHands(){
+ match.player.isAI=match.fritzPlaying
+ for(const key of ['hand','deck','transformationDeck']) [match.player[key],match.fritz[key]]=[match.fritz[key],match.player[key]]
+}
+function questBanner(msg){
+ let b=document.getElementById('duo-turn')||document.body.appendChild(document.createElement('div'))
+ b.id='duo-turn';b.style.cssText='position:fixed;top:3px;left:50%;transform:translateX(-50%);background:#241637;color:#ffda8b;border:1px solid #d5a257;padding:6px 14px;border-radius:20px;z-index:9999;pointer-events:none;font:bold 14px system-ui'
+ b.textContent=msg
+}
+let campaignControls
+const originalRestartText=document.getElementById('restart').textContent
+function leaveCampaignDuel(){
+ if(!sparring||!window.resumeChallenge){location.href=returnQuest();return}
+ campaignControls.abort()
+ document.getElementById('restart').textContent=originalRestartText
+ document.getElementById('quest-ally-label')?.remove()
+ document.getElementById('duo-turn')?.remove()
+ pendingBattle=null;ratQuest=false;winterQuest=false;sparring='';campaignAlly=''
+ match.over=true;match.fritz=null;match.fritzPlaying=false
+ window.resumeChallenge()
+}
+function enterRatBattle(key,winter=false,rival=''){
+ campaignControls?.abort()
+ campaignControls=new AbortController()
+ const capture={capture:true,signal:campaignControls.signal}
+
+ sparring=rival
+ const progress=JSON.parse(localStorage.getItem(key)||'{}')
+ campaignAlly=progress.solo?'':rival?(progress.partner||'Fritz'):winter?'Dimitri':'Fritz'
+ winterQuest=winter
+ ratQuest=true;campaignStoryKey=key;
+ for(let evt of ['click','pointerdown','keydown','dragstart','drop'])window.addEventListener(evt,e=>{
+ if(match.fritzPlaying&&!match.over&&!e.target.closest?.('dialog[open],#summon-prompt')&&!document.querySelector('dialog[open],#summon-prompt')){e.preventDefault();e.stopImmediatePropagation()}
+ },capture)
+ document.getElementById('restart').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();leaveCampaignDuel()},capture)
+ if(sparring)document.getElementById('result-menu').addEventListener('click',e=>{e.stopImmediatePropagation();location.href='./?menu'},capture)
+ {
+ document.querySelectorAll('dialog[open]').forEach(d=>d.close())
+ selectedBattleMode='standard';selectedRivalDeck=winter?'winter-ball':'living-toy';selectedPlayerDeck='academy'
+ showVersus()
+ const label=document.getElementById('versus-saved-deck-group')
+ if(!campaignAlly)return
+ label.before(Object.assign(document.createElement('p'),{id:'quest-ally-label',textContent:'◆ '+campaignAlly+questLang(' • minden páros körben',' • every even turn')}))
+ }
+}

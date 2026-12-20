@@ -117,7 +117,7 @@ function setup(stage=0){
  const hu=localStorage.getItem('peppermint-battle-language')==='hu';
  panel.querySelector('h2').textContent=(hu?['Hogyan szeretnél játszani?','Válassz játékmódot','Válassz bajnoksági szabályokat']:['Choose how to play','Choose a mode','Choose tournament rules'])[stage];
  if(hu)panel.querySelector('.eyebrow').textContent=['CSATA ELŐTT',custom?'SAJÁT PAKLI':'KÉSZ PAKLI','BAJNOKSÁG • 8 PAKLI'][stage];
- const artwork={'Explore the Academy':'academy','Custom deck':'custom','Prebuilt deck':'prebuilt',Tutorial:'tutorial',Standard:'standard',Formation:'formation',Strip:'strip','Formation + Strip':'hybrid',Tournament:'tournament'};
+ const artwork={'Custom deck':'custom','Prebuilt deck':'prebuilt',Tutorial:'tutorial',Standard:'standard',Formation:'formation',Strip:'strip','Formation + Strip':'hybrid',Tournament:'tournament'};
  function option(name,desc,run){
  const b=document.createElement('button'),art=artwork[name];
  b.type='button';
@@ -144,7 +144,7 @@ function setup(stage=0){
  option('Custom deck','Play with cards you’ve collected.',()=>{custom=true;setup(1)});
  option('Prebuilt deck','Choose a ready-to-play deck on the VS screen.',()=>{custom=false;setup(1)});
  option('Tutorial','Learn the game step by step.',()=>{custom=false;vs('tutorial')});
- option('Explore the Academy','Explore three floors and meet the academy residents.',()=>location.href='./academy.html');
+
  return;
  }
  function vs(mode){

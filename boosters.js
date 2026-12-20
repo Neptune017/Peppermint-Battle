@@ -127,7 +127,7 @@
   function freshSave() {
     const { counts } = starterCards();
     return {
-      version: 3,
+      version: 3, acquiredAt: {},
       diamonds: STARTING_DIAMONDS,
       cards: { ...Object.fromEntries(counts), 'zodiac-guardian-kage': 1, 'zodiac-guardian-ryota': 1 },
       deckSlots: [],
@@ -150,26 +150,31 @@
   const restricted = ids => ids.some(id => exclusiveIds.has(id));
 
   function collectionCards() {
-    const source = [...new Map([...Strip.actions,...ActionPack.cards, ...mainCards('academy'), ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary, ...museumCards,...fairyLibrary, ...heroLibrary, ...toxicSewerLibrary, ...allCardCatalog().filter((card) => card.type === 'Transformation')].filter((card) => card && card.art).map((card) => [card.id, card])).values()];
+    const source = [...new Map([...explorationCards(),...Strip.actions,...ActionPack.cards, ...mainCards('academy'), ...wildWestLibrary, ...islandParadiseLibrary, ...livingToyLibrary, ...winterBallLibrary, ...valhallaLibrary, ...museumCards,...fairyLibrary, ...heroLibrary, ...toxicSewerLibrary, ...allCardCatalog().filter((card) => card.type === 'Transformation')].filter((card) => card && card.art).map((card) => [card.id, card])).values()];
     const seen = new Set();
-    return source.filter((card) => { const key = `${card.title}|${card.name}|${card.gender || ''}`; if (seen.has(key)) return false; seen.add(key); return true; }).map((card) => ({ ...card, rarity: rarityFor(card) || 'Starter' }));
+    return source.filter((card) => { const key = card.campaignOnly?card.id:`${card.title}|${card.name}|${card.gender || ''}`; if (seen.has(key)) return false; seen.add(key); return true; }).map((card) => ({ ...card, rarity: rarityFor(card) || 'Starter' }));
   }
   function canonicalId(cardId) {
     const source = allCardCatalog().find((card) => card.id === cardId);
-    if (!source) return cardId;
-    return collectionCards().find((card) => card.gender === source.gender && card.title === source.title && card.name === source.name)?.id || cardId;
+    if (!source||source.campaignOnly) return cardId;
+    return collectionCards().find((card) => !card.campaignOnly && card.gender === source.gender && card.title === source.title && card.name === source.name)?.id || cardId;
   }
-  function aliasesFor(card) { return allCardCatalog().filter((item) => item.gender === card.gender && item.title === card.title && item.name === card.name).map((item) => item.id); }
+  function aliasesFor(card) { if(card.campaignOnly)return [card.id];return allCardCatalog().filter((item) => !item.campaignOnly && item.gender === card.gender && item.title === card.title && item.name === card.name).map((item) => item.id); }
   function deckSignature(deck) {
     return JSON.stringify([deck.name.trim().normalize('NFC').toLowerCase(), [...deck.cards].sort(), [...deck.ascendance].sort()]);
   }
   function normalizeSave(value) {
     const save = value && typeof value === 'object' ? value : freshSave();
+    const acquiredAt = {};
     const rawCards = save.cards && typeof save.cards === 'object' ? save.cards : {};
     const cards = {};
     for (const card of collectionCards()) {
       const owned = aliasesFor(card).reduce((sum, id) => sum + Math.max(0, Math.floor(Number(rawCards[id]) || 0)), 0);
-      if (owned) cards[card.id] = Math.min(collectionLimit(card), owned);
+      if (owned) {
+        cards[card.id] = Math.min(collectionLimit(card), owned);
+        const stamp = save.acquiredAt?.[card.id];
+        if (Number.isSafeInteger(stamp) && stamp > 0) acquiredAt[card.id] = stamp;
+      }
     }
     cards['zodiac-guardian-kage'] = Math.max(1, cards['zodiac-guardian-kage'] || 0);
     cards['zodiac-guardian-ryota'] = Math.max(1, cards['zodiac-guardian-ryota'] || 0);
@@ -223,7 +228,7 @@
     }).slice(0, 20);
     const activeDeckId = slots.some((slot) => slot.id === save.activeDeckId) ? save.activeDeckId : slots[0]?.id || null;
     return {
-      version: 3, diamonds: Math.max(0, Math.floor(Number(save.diamonds) || 0)), cards,
+      version: 3, diamonds: Math.max(0, Math.floor(Number(save.diamonds) || 0)), cards, acquiredAt,
       deckSlots: slots, activeDeckId,
       displays: save.displays && typeof save.displays === 'object' ? save.displays : {},
       unlockedBoosters: save.unlockedBoosters && typeof save.unlockedBoosters === 'object' ? save.unlockedBoosters : {},
@@ -246,6 +251,8 @@
   function mergeSaves(localValue, cloudValue, preferLocalDecks) {
     const local = normalizeSave(localValue);
     const cloud = normalizeSave(cloudValue);
+    const acquiredAt = { ...cloud.acquiredAt };
+    for (const [id, stamp] of Object.entries(local.acquiredAt)) acquiredAt[id] = Math.max(stamp, acquiredAt[id] || 0);
     const cards = { ...cloud.cards };
     Object.entries(local.cards).forEach(([id, count]) => { cards[id] = Math.max(cards[id] || 0, count); });
 
@@ -257,7 +264,12 @@
       for (const [cardId, count] of Object.entries(localStock)) if (Number.isFinite(cloudStock[cardId])) displays[deckId][cardId] = Math.min(count, cloudStock[cardId]);
     }
     const decks = preferLocalDecks ? local : cloud;
-    return normalizeSave({ ...cloud, cards, deckSlots: decks.deckSlots, activeDeckId: decks.activeDeckId, displays, unlockedBoosters: { ...local.unlockedBoosters, ...cloud.unlockedBoosters }, defeatedDecks: { ...local.defeatedDecks, ...cloud.defeatedDecks }, tutorialRewardClaimed: local.tutorialRewardClaimed || cloud.tutorialRewardClaimed });
+    return normalizeSave({ ...cloud, cards, acquiredAt, deckSlots: decks.deckSlots, activeDeckId: decks.activeDeckId, displays, unlockedBoosters: { ...local.unlockedBoosters, ...cloud.unlockedBoosters }, defeatedDecks: { ...local.defeatedDecks, ...cloud.defeatedDecks }, tutorialRewardClaimed: local.tutorialRewardClaimed || cloud.tutorialRewardClaimed });
+  }
+  function recordAcquisition(id) {
+    // Preserve order even when several cards in a pack arrive in the same millisecond.
+    const times = player.acquiredAt ??= {};
+    times[id] = Math.max(Date.now(), Math.max(0, ...Object.values(times)) + 1);
   }
   function storeSave(decksChanged = false) {
     if (pendingCollectionLoad) return;
@@ -465,6 +477,7 @@
     const canonical = canonicalId(chosen.id);
     aliasesFor(chosen).forEach((id) => { delete player.cards[id]; });
     player.cards[canonical] = nextCount;
+    recordAcquisition(canonical);
     return { card: chosen, converted: false, reward: 0, count: nextCount, limit, wasNew: oldCount === 0 };
   }
   function openPack(bundle) {
@@ -545,6 +558,24 @@
     renderDeckEditor();
   }
   window.peppermintCollection = {
+    campaignReady:accountCollectionReady,
+    explorationDecks(){
+      if(!accountCollectionReady())return []
+      const legal=this.battleDeckSlots(false).filter(slot=>slot.legal)
+      if(legal.length)return legal
+      return [{id:'starter:academy',name:'Academy Starter',count:starterCards().deckList.length,legal:true,active:true}]
+    },
+    explorationDeck(id){
+      if(!this.explorationDecks().some(slot=>slot.id===id))return null
+      return id==='starter:academy'
+        ? {name:'Academy Starter',cards:starterCards().deckList,ascendance:['zodiac-guardian-kage','zodiac-guardian-ryota']}
+        : this.battleDeck(id,false)
+    },
+    collectExploration(id) {
+      if(!accountCollectionReady()||!explorationCards().some(c=>c.id===id))return false
+      if(!player.cards[id]){player.cards[id]=1;recordAcquisition(id);storeSave()}
+      return true
+    },
     renderBoosterDisplay() { render(); },
     openBoosterDisplay(deckId) { if (DECKS.some((deck) => deck.id === deckId)) activeDeck = deckId; render(); const dialog = document.getElementById('booster-dialog'); if (!dialog.open) dialog.showModal(); },
     count(cardId) {
@@ -690,19 +721,24 @@
     }
     const cards = window.peppermintCollection.listOwnedCards();
     const query = document.getElementById('deck-editor-search').value.trim().toLowerCase();
-    const sort = document.getElementById('deck-editor-sort').value;
+    const sortSelect = document.getElementById('deck-editor-sort');
+    const acquired = sortSelect.querySelector('[value="acquired"]');
+    acquired.textContent = window.peppermintLanguage?.get() === 'hu' ? 'Megszerzés ideje' : 'Acquired';
+    const sort = sortSelect.value;
     const roleSelect = document.getElementById('deck-editor-class');
     const selectedRole = roleSelect.value;
     const roles = [...new Set(cards.map((card) => card.role).filter(Boolean))].sort();
     roleSelect.innerHTML = '<option value="">All classes</option>' + roles.map((role) => `<option value="${role}">${role}</option>`).join('');
     roleSelect.value = roles.includes(selectedRole) ? selectedRole : '';
     const rank = { Common: 0, Uncommon: 1, Rare: 2, 'Super Rare': 3, 'Ultra Rare': 4 };
-    cards.sort((a, b) => sort === 'cost' ? a.cost - b.cost || a.name.localeCompare(b.name)
+    cards.sort((a, b) => sort === 'acquired'
+      ? (player.acquiredAt?.[b.id] || 0) - (player.acquiredAt?.[a.id] || 0) || Number(b.owned > 0) - Number(a.owned > 0) || a.name.localeCompare(b.name) || a.title.localeCompare(b.title)
+      : sort === 'cost' ? a.cost - b.cost || a.name.localeCompare(b.name)
       : sort === 'attack' ? (b.attack || 0) - (a.attack || 0) || a.name.localeCompare(b.name)
       : sort === 'rarity' ? (rank[a.rarity] ?? 9) - (rank[b.rarity] ?? 9) || a.name.localeCompare(b.name)
       : `${a.title} ${a.name}`.localeCompare(`${b.title} ${b.name}`));
     const filters = { type: document.getElementById('deck-editor-type').value, element: document.getElementById('deck-editor-element').value, role: document.getElementById('deck-editor-class').value, pack: document.getElementById('deck-editor-pack').value };
-    const cardPacks = (card) => DECKS.filter((entry) => visiblePack(entry.id).some((item) => item.id === card.id)).map((entry) => entry.id);
+    const cardPacks = (card) => card.id==='mc-winter'?['winter-ball']:card.id==='mc-toy'?['living-toy']:DECKS.filter((entry) => visiblePack(entry.id).some((item) => item.id === card.id)).map((entry) => entry.id);
     const hideUnowned = document.getElementById('deck-editor-hide-unowned').checked;
     const shown = cards.filter((card) => (!hideUnowned || card.owned > 0) && (`${card.title} ${card.name || card.title}`.toLowerCase().includes(query) || (window.peppermintLanguage?.translate(`${card.title} ${card.name || card.title}`) || '').toLowerCase().includes(query)) && (!filters.type || displayedCardType(card) === filters.type) && (!filters.element || card.element === filters.element) && (!filters.role || (card.role || '') === filters.role) && (!filters.pack || (filters.pack === 'academy' ? cardPacks(card).length === 0 : cardPacks(card).includes(filters.pack))));
     const deck = editorDraft?.cards || [];
@@ -809,4 +845,3 @@
   if (window.peppermintCurrentUser) handleAuthChange(window.peppermintCurrentUser);
   render();
 })();
-

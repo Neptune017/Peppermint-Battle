@@ -55,14 +55,29 @@
       '<h2 id="news-effects">'+tr('Attacks and effects','Támadások és hatások')+'</h2>'+group('Museum of Memories',museumCards.map(c=>(c.type==='Action'?'':fx(c,'strike'))+fx(c,'skill')).join(''));
   }
 
+  function explorationNews(hu){
+    const tr=(en,magyar)=>hu?magyar:en;
+    return `<header>${img("mc-toy-avatar.png","Living Toy")}${img("mc-winter-avatar.png","Winter Ball")}</header>
+    <h2>Exploration Campaign</h2><b>${tr('20 December 2026','2026. december 20.')}</b>
+    <p>${tr('Sign in, choose Exploration Campaign on the main menu and visit Peppermint in his office. Your first assignment will take you through the portal to Palmsky City.','Jelentkezz be, válaszd a főmenüben az Exploration Campaign módot, és keresd fel Peppermintet az irodájában. Az első megbízásod a portálon át Palmsky Citybe vezet.')}</p>
+    <h3>${tr('Two trials in Palmsky City','Két próba Palmsky Cityben')}</h3>
+    <p>${tr('Turn the shelves in the toy store to help Fritz find Clary. Later, a trip to the Cinnamon Roll café for tea leaves lands you and Dimitri in an ice maze. Plan where each slide will end!','Forgasd el a játékbolt polcait, és segíts Fritznek megtalálni Claryt! Később teafűért indulsz a Cinnamon Roll kávézóba, de Dimitrivel egy jéglabirintusban köttök ki. Jól gondold meg, hol ér véget egy-egy csúszás!')}</p>
+    <h3>${tr('One field, two decks','Közös térfél, két pakli')}</h3>
+    <p>${tr('Bring your own deck or use the Academy starter if you have none. Your partner plays every second turn from a separate deck. Leave a lane open for them!','Hozd a saját paklidat! Ha még nincs, az Akadémia kezdőpaklijával játszhatsz. A társad minden második körben a saját paklijából játszik. Hagyj neki szabad sávot!')}</p>
+    <p>${tr('Against Rat King, you start with your Living Toy card in hand and Toy Store in play. Against Magnus, you get your Winter Ball card in hand and Christmas Mall is already active. You decide when to play your card.','Rat King ellen a Living Toy lapoddal a kezedben kezdesz, és a Toy Store már aktív. Magnus ellen a Winter Ball lapodat kapod kézbe, a mezőn pedig a Christmas Mall vár. Te döntöd el, mikor játszod ki a lapodat.')}</p>
+    <h3>${tr('What to look for','Mit érdemes keresni?')}</h3>
+    <p>${tr('Look for small card icons to collect your Academy, Living Toy and Winter Ball cards. Press Esc to change outfits, switch partners or travel alone. You can challenge a recruited partner while they are off your team.','Keresd a kis kártyaikonokat, hogy megszerezd az Academy, Living Toy és Winter Ball lapjaidat! Az Esc menüben átöltözhetsz, társat válthatsz vagy egyedül is útnak indulhatsz. A már csatlakozott társaidat párbajra hívhatod, amikor épp nem kísérnek.')}</p>`;
+  }
+
   function renderNews(){
     observer?.disconnect();
     const fighters=heroLibrary.filter(c=>['Fighter','Transformation'].includes(c.type));
     const cards=cityCards.filter(Strip.visible);
     const hu=localStorage.getItem('peppermint-battle-language')==='hu';
-    panel.dataset.edition=['museum','fairy','hero'][edition];
-    const switcher='<div class="edition-tabs">'+['Museum of Memories','Fairy Hunt','Hero City & Tournament'].map((name,i)=>'<button data-news-history="'+i+'" aria-pressed="'+(edition===i)+'">'+(i===0?'':(hu?'Előzmények · ':'History · '))+name+'</button>').join('')+'</div>';
-    body.innerHTML=switcher+[()=>museumNews(hu),fairyNews,heroNews][edition]();
+    panel.querySelectorAll('[data-news-jump]').forEach(button=>button.style.display=edition===0?'none':'');
+    panel.dataset.edition=['exploration','museum','fairy','hero'][edition];
+    const switcher='<div class="edition-tabs">'+['Exploration Campaign','Museum of Memories','Fairy Hunt','Hero City & Tournament'].map((name,i)=>'<button data-news-history="'+i+'" aria-pressed="'+(edition===i)+'">'+(i===0?'':(hu?'Előzmények · ':'History · '))+name+'</button>').join('')+'</div>';
+    body.innerHTML=switcher+[()=>explorationNews(hu),()=>museumNews(hu),fairyNews,heroNews][edition]();
     function heroNews(){
     return `<header>${img('assets/deck-logos/hero-city.webp','Hero City')}${img('assets/booster-packs/hero-city.webp','Hero City booster')}</header>
       <h2>Hero City &amp; Tournament Mode</h2><b>13 December 2026 · Patch notes</b>
@@ -105,6 +120,6 @@
   document.getElementById('menu-news').addEventListener('click',()=>{
     edition=0;renderNews();panel.showModal();panel.scrollTop=0;
   });
-  if(new URLSearchParams(location.search).has('museum'))document.getElementById('menu-news').click();
+  if(new URLSearchParams(location.search).has('museum')){document.getElementById('menu-news').click();edition=1;renderNews();}
   window.addEventListener('peppermint-auth-state',()=>{if(panel.open)renderNews();});
 })();

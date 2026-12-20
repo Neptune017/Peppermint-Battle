@@ -30,29 +30,30 @@ const Strip = (() => {
     .replace(/fighters/gi,'Bodies or Outfits').replace(/fighter/gi,'Body or Outfit');
   const buffTheme = (card,title) => card?.title === title || (isBody(card) && card.outfitTitles?.includes(title));
   const buffTarget = card => outfit(card) || isBody(card);
+  const identity = c => ['mc-academy','mc-toy','body-mc-academy','body-mc-toy','mc-winter','body-mc-winter'].includes(c.id) ? 'hero:mc' : 'npc:'+c.name;
   function makeDeck(cards,catalog) {
     const bodies = new Map();
     for (const card of cards.filter(outfit)) {
-      if (bodies.has(card.name)) continue;
-      const options = catalog.filter(c => outfit(c) && c.name === card.name);
+      if (bodies.has(identity(card))) continue;
+      const options = catalog.filter(c => outfit(c) && identity(c) === identity(card));
       const base = options.find(c => c.title === 'Academy') || options[0] || card;
       const slug = stripAssets.body[card.name];
-      bodies.set(card.name, cloneCard({id:'body-'+base.id, type:'Body', title:'', name:card.name,
-        outfitTitles:[...new Set(cards.filter(c=>outfit(c) && c.name===card.name).map(c=>c.title))],
+      bodies.set(identity(card), cloneCard({id:'body-'+base.id, type:'Body', title:'', name:card.name,
+        outfitTitles:[...new Set(cards.filter(c=>outfit(c) && identity(c)===identity(card)).map(c=>c.title))],
         role:base.role, element:base.element, cost:0, attack:1, ability:'',
-        art:slug ? 'assets/strip/body/'+slug+'.webp' : base.art}));
+        art:identity(card)==='hero:mc' ? 'mc-body.png' : slug ? 'assets/strip/body/'+slug+'.webp' : base.art}));
     }
     return [...bodies.values()];
   }
   function bodyLane(owner, card) {
     if (!owner?.bodyDeck || !outfit(card)) return -1;
-    return owner.lanes.findIndex(c => isBody(c) && c.name === card.name);
+    return owner.lanes.findIndex(c => isBody(c) && identity(c) === identity(card));
   }
   function available(owner,card,replacing=null) {
     if(typeof FairyHunt!=='undefined'&&FairyHunt.replace(owner,card)>=0)return true;
     if (!owner?.bodyDeck || !outfit(card)) return true;
-    return bodyLane(owner,card) >= 0 || (owner.bodyDeck.some(b => b.name === card.name)
-      && !owner.lanes.some(c => c && c!==replacing && (outfit(c) || c.type === 'Transformation') && c.name === card.name));
+    return bodyLane(owner,card) >= 0 || (owner.bodyDeck.some(b => identity(b) === identity(card))
+      && !owner.lanes.some(c => c && c!==replacing && (outfit(c) || c.type === 'Transformation') && identity(c) === identity(card)));
   }
   function laneOK(owner,card,index) {
     if (!card || index < 0 || index >= owner.lanes.length || !available(owner,card)) return false;
@@ -76,7 +77,7 @@ const Strip = (() => {
   }
   function detach(owner,card) {
     if (!owner.bodyDeck || !(outfit(card) || card.underBody)) return null;
-    const index = owner.bodyDeck.findIndex(b => b.name === card.name);
+    const index = owner.bodyDeck.findIndex(b => identity(b) === identity(card));
     const body = card.underBody || (index >= 0 ? owner.bodyDeck.splice(index,1)[0] : null);
     delete card.underBody;
     if (body) inheritTurn(card,body);

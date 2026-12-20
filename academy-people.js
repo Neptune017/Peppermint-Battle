@@ -188,7 +188,8 @@ function resident(p,t){
   const color=chef?'#fa78b2':'#9ec342'
   limb(small?9:2,k*14,-31,20,30,small?color:null,k<0)
   limb(small?10:3,k*14,-12,22,14,small?color:null,k<0)
-  if(small)limb(chef?15:14,k*29,-56,23,39,null,k<0)
+  if(chef)continue
+  if(small)limb(14,k*29,-56,23,39,null,k<0)
   else{
    limb(1,k*30,-32,17,17,bull?'#ae70de':'#90b54c',k>0)
    limb(13,k*29,-62,21,40,null,k<0)
@@ -196,6 +197,7 @@ function resident(p,t){
   continue
  }
  c.save();c.scale(k,1);shape('M5 -31 Q28 -35 24 -19 Q20 -12 23 -4 L6 -3 Q9 -13 5 -19Z',fur,ink);c.restore();oval(k*14,-4,11,6,small?fur:'#272137',ink)
+ if(chef)continue
  c.save();c.scale(k,1);shape('M19 -58 C34 -68 39 -51 37 -45 Q42 -34 32 -23 L19 -28 Q24 -41 19 -58',small?grad(-58,36,fur,ink):grad(-58,36,'#514961','#201c31'),ink);c.restore()
  }
  if(torso(torsoIndex[p.name],small?52:67,-65,small?-12:-14)){

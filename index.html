@@ -25,7 +25,15 @@
 [data-battle-mode][hidden],#body-decks[hidden]{display:none!important}
 #body-decks{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
 #body-decks button{font:inherit;font-size:12px;color:#ffe9b2;background:#21182b;border:1px solid #997144;border-radius:8px;padding:5px;cursor:pointer}
-</style><link rel="stylesheet" href="news.css?v=m32"><link rel="stylesheet" href="tournament.css?v=academy3"></head>
+</style><link rel="stylesheet" href="news.css?v=m32"><link rel="stylesheet" href="tournament.css?v=academy3"><style>
+#main-menu-dialog .main-menu-grid{grid-template-rows:1fr 1fr 1fr}
+#menu-campaign{grid-column:1/-1;background:#46283c;isolation:isolate;text-align:left;align-items:flex-start}
+#menu-campaign>img.menu-option-art{width:64%;height:100%;left:auto;right:0;object-fit:cover;object-position:50% 0%;mask-image:linear-gradient(to right,transparent,#000 35%)}
+#menu-campaign>strong{font-size:clamp(15px,1.55vw,28px);max-width:62%;line-height:1.04}
+#menu-campaign>small{max-width:57%}
+#exploration-screen{margin:0;padding:0;border:none;background:#160e20;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden}
+#exploration-screen iframe{width:100%;height:100%;border:0;display:block}
+</style></head>
 <body>
   <video id="island-paradise-background" class="field-background-video" data-field-video="ip-field" muted loop playsinline preload="none" poster="assets/backgrounds/island-paradise.webp" aria-hidden="true" tabindex="-1"><source src="assets/backgrounds/island-paradise-field-loop.webm" type="video/webm" /></video>
   <video class="field-background-video" data-field-video="ts-field" muted loop playsinline preload="none" poster="assets/backgrounds/field-toxic-sewers.webp" aria-hidden="true" tabindex="-1"><source src="assets/backgrounds/toxic-sewers-field-loop.webm" type="video/webm" /></video>
@@ -169,16 +177,345 @@
   <script src="combat-sound.js?v=fh14"></script>
   <script src="combat-frame-sheet-manifest.js?v=fh14"></script>
   <script src="combat-frame-sheets.js?v=fh14"></script>
-  <script src="combat-effects.js?v=fh14"></script>
+  <script>(function combatEffects() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const motifs = {
+    ice: 'M0-48V48M-42-24L42 24M42-24L-42 24M-12-35L0-26L12-35M-12 35L0 26L12 35M-37-12L-23-14L-26-30M37 12L23 14L26 30M37-12L23-14L26-30M-37 12L-23 14L-26 30',
+    shield: 'M0-45L37-31L33 6Q26 33 0 46Q-26 33-33 6L-37-31ZM0-31V33M-24-10H24',
+    bolt: 'M13-54L-37 7L-5 7L-18 51L43-13L11-13Z',
+    flask: 'M-13-44H13M-9-44V-14L-30 25Q-38 41-18 43H18Q38 41 30 25L9-14V-44M-25 15Q0 29 25 15',
+    root: 'M0-45L-5 3L-45 39M-5 3L23 44M-5 3L50 17M-25 21L-37 14M-25 21L-20 43M14 28L34 24M22 11L31-12',
+  };
+  const statusShapes = {
+    freeze: ['ice', '#b6edff'], stun: ['bolt', '#ffe3a4'], root: ['root', '#a6e584'], guard: ['shield', '#84e9ec'],
+    revive: ['flask', '#b4ef7d'],
+  };
+  const sharedFields = new Set(['academy-grounds', 'cactus-creek', 'ip-field', 'toy-store', 'christmas-mall', 'valhalla-bar', 'ts-field']);
+  const rangedMotifs = new Set([
+    'arrow', 'bolt', 'book', 'coil', 'drop', 'eye', 'feather', 'flame', 'gem', 'note', 'pen',
+    'portal', 'rabbit', 'shot', 'staff', 'sun', 'veil', 'wave', 'whirl',
+  ]);
+  const closeMoves = {
+    hammer: [.12, .03, .41], axe: [.09, .16, .37], scythe: [.06, -.21, .32],
+    kick: [.07, .22, .24], claw: [.04, -.12, .23], shield: [.14, .04, .40],
+    sword: [.075, -.17, .29], rapier: [.15, .02, .38], umbrella: [.10, .13, .36],
+    piston: [.14, .015, .32], horn: [.16, .065, .37], leap: [.06, .24, .27],
+  };
+  function isRanged(card) {
+    const lead = window.peppermintCombatRecipes[card?.id]?.strike.split('+')[0];
+    if (card?.role === 'Brawler') return false;
+    if (card?.role === 'Shooter') return true;
+    const scene = window.peppermintCombatDirection[card?.id]?.strike?.move;
+    return ['cymbals','raijin','mirrors','fujinWind','buoyThrow','beam','beams','river','twin','kettles','serving','dart','volley','ink','swarm'].includes(scene) || rangedMotifs.has(lead);
+  }
+  const attackImpactTime = 910;
+  const attackResolutionTime = attackImpactTime + 240;
+  const layers = new Set();
+
+  function seedFor(value) {
+    let seed = 2166136261;
+    for (const char of value) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
+    return seed >>> 0;
+  }
+
+  function svgNode(name, attributes, parent) {
+    const node = document.createElementNS(ns, name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    parent?.appendChild(node);
+    return node;
+  }
+
+  function frame(elementOrRect) {
+    const box = elementOrRect?.getBoundingClientRect?.() || elementOrRect;
+    return box?.width && box?.height ? { x: box.left + box.width / 2, y: box.top + box.height / 2, w: box.width, h: box.height } : null;
+  }
+
+  function painted(parent, drawing, x, y, rotation = 0) {
+    const position = svgNode('g', { transform: `translate(${x} ${y}) rotate(${rotation})` }, parent);
+    const art = svgNode('g', { class: 'combat-painted' }, position);
+    art.innerHTML = drawing;
+    return art;
+  }
+
+  function play({ card, kind = 'skill', source, targets = [], audio, onImpact }) {
+    const clock = () => window.performance?.now() ?? 0;
+    const startedAt = clock();
+    const timelineStart = document.timeline?.currentTime;
+    const motion = (node, frames, duration, delay = 0, easing = 'cubic-bezier(.18,.65,.27,1)') => {
+      const animation = node.animate?.(frames, { delay, duration, easing, fill: 'both' });
+      if (animation && timelineStart != null) animation.startTime = timelineStart;
+    };
+    const recipe = window.peppermintCombatRecipes[card?.id];
+    const reference = window.peppermintCombatArt;
+    const start = frame(source);
+    const targetFrames = targets.map((element) => ({ element, box: frame(element) })).filter(({ box }) => box).slice(0, 3);
+    if (!recipe || !reference || (!start && !targetFrames.length)) return false;
+    if (kind === 'strike' && recipe.strike === '-') return false;
+    const origin = start || targetFrames[0].box;
+    const destinations = targetFrames.length ? targetFrames : [{ box: origin }];
+    const attack = kind === 'strike';
+    const melee = attack && !isRanged(card);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const signature = seedFor(`${card.id}:${kind}`);
+    const [lead, mark] = (attack ? recipe.strike : recipe.skill).split('+');
+    const scenes = window.peppermintCombatScenes;
+    const direction = window.peppermintCombatDirection[card.id]?.[kind] || {move:attack?'swing':'orbit',contact:'sun',sound:'hall'};
+    const theme = reference.describe(card, kind, lead, mark);
+    const projectile = window.peppermintProjectiles.profile(card, kind, lead, mark, signature);
+    const candy = theme.impact === 'candy';
+    const sharedField = !attack && sharedFields.has(card.id);
+    const baseAttack = Number.isFinite(card.attack) ? Math.max(0, Math.min(8, card.attack)) : 0;
+    const viewportScale = Math.max(.78, Math.min(1, window.innerWidth / 450, window.innerHeight / 680));
+    const effectScale = (1.24 + baseAttack * .115) * viewportScale;
+    const projectileScale = (1.19 + baseAttack * .10) * viewportScale;
+    const impactAt = scenes.productionTime(direction, attack, sharedField) ?? attackImpactTime;
+    const prepared = Math.round(impactAt * .45);
+    if (attack && !reduced && card.id === 'ts-zodiac-aemi') {
+      window.peppermintCombatFrameSheets?.playProp({
+        card, kind: 'strike-omen', point: origin, delay: 30, duration: prepared + 380, cueAt: prepared,
+      });
+    }
+    const fist = melee && card.role === 'Brawler' ? scenes.fistStyles[card.id] : null;
+    const laneShift = kind === 'skill' && card.id === 'ip-ride-the-wave' && targetFrames.length === 2;
+    const rasterOrigin = laneShift ? targetFrames[reduced ? 1 : 0].box : origin;
+    const rasterTargets = laneShift ? [targetFrames[1].box] : destinations.map(({box}) => box);
+    const rasterDuration = window.peppermintCombatFrameSheets?.play({
+      card, kind, origin:rasterOrigin, targets:rasterTargets, impactAt, baseAttack,
+      viewport:{w:window.innerWidth,h:window.innerHeight},
+    });
+    if (rasterDuration) {
+      try {
+        window.peppermintCombatSound.play({
+          audio, cardId:card.id, mode:direction.sound, seed:signature, strike:attack, release:prepared, impact:impactAt, baseAttack,
+          aer:theme.aer, melee, fist:Boolean(fist), finish:direction.contact, count:direction.move === 'kettles' ? 3 : 1,
+        });
+      } catch { /* Visual feedback remains available without audio. */ }
+      if (onImpact) fightClock.delay(onImpact, Math.max(0, impactAt - (clock() - startedAt)));
+      return rasterDuration;
+    }
+    const weaponScale = Math.min(1.27, Math.max(.74, origin.h / 146)) * effectScale;
+    const moveDuration = attackResolutionTime - 23;
+    const color = candy ? '#fc57a9' : recipe.color;
+    const layer = svgNode('svg', { class: 'combat-fx-layer', 'aria-hidden': 'true', viewBox: `0 0 ${window.innerWidth} ${window.innerHeight}` }, document.body);
+    layer.style.setProperty('--combat-color', color);
+    while (layers.size >= 6) {
+      const old = layers.values().next().value;
+      layers.delete(old);
+      old.remove();
+    }
+    layers.add(layer);
+    const duration = impactAt + (reduced ? 1240 : 1580 + baseAttack * 34);
+    fightClock.delay(() => { layers.delete(layer); layer.remove(); }, duration);
+    const palette = reference.mount(layer, svgNode, color, theme.dark, theme.hot);
+    const weapon = theme.key ? palette.weapon(theme.key) : '';
+    const scene = {
+      art: (drawing, x, y, rotation) => painted(layer, drawing, x, y, rotation),
+      layer, svgNode, palette, motion, direction, card, origin, attack, melee, reduced, color, fist,
+      hot: theme.hot, aer: theme.aer, seed: signature, effectScale, impactMaterial: theme.impact, baseAttack, impactAt,
+      targets: destinations.map(({box}) => box), viewport: {w:window.innerWidth,h:window.innerHeight},
+    };
+    const special = scenes.setPiece(scene);
+    const missile = palette.missile(projectile, theme.flight);
+    const first = destinations[0].box;
+    const angle = Math.atan2(first.y - origin.y, first.x - origin.x);
+    const facing = angle * 180 / Math.PI;
+    const spread = Math.min(.42, Math.abs((first.y - origin.y) / 180)) * 28 + 16;
+    const weaponAngle = melee ? facing + 58 : sharedField ? -8 : facing + 90;
+    const protecting = !attack && ['shield', 'heart', 'cage'].includes(mark);
+
+    if (sharedField && !reduced) {
+      const haze = svgNode('ellipse', { cx: first.x, cy: first.y, rx: Math.min(window.innerWidth * .28, 380), ry: Math.min(window.innerHeight * .23, 200), class: 'combat-fx-haze' }, layer);
+      motion(haze, [{ opacity: 0 }, { opacity: .17 }, { opacity: 0 }], 1320);
+    }
+    const lyndaStrike = attack && ['academy-lynda', 'ww-academy-lynda'].includes(card.id);
+    const hasRasterWeapon = !reduced && !melee && !special && (lyndaStrike || card.id === 'zoya' || card.id === 'den' && attack) &&
+      window.peppermintCombatFrameSheets?.playProp({
+        card, kind:lyndaStrike ? 'strike-weapon' : kind, point:origin, delay:55, duration:prepared+400,
+        cueAt:prepared, scale:Math.min(1.18,weaponScale),
+        rotation:card.id === 'den' ? facing : facing < 0 ? -13 : 13,
+      });
+    if (weapon && !melee && !special && !hasRasterWeapon) {
+        const prop = painted(layer, weapon, origin.x, origin.y, weaponAngle);
+        motion(prop, [
+          { opacity: 0, transform: `translateY(12px) scale(${weaponScale * .76})` },
+          { opacity: 1, transform: `translateY(0) scale(${weaponScale})`, offset: .35 },
+          { opacity: .94, transform: `translateY(0) scale(${weaponScale})`, offset: .73 },
+          { opacity: 0, transform: `translateY(4px) scale(${weaponScale * .90})` },
+        ], prepared + 280);
+    }
+    if (!weapon && !hasRasterWeapon && !reduced && !special && !['slimeClaws','fireFist'].includes(direction.move)) {
+      const swell = painted(layer, palette.paint(theme.flight, 'projectile', signature, lead), origin.x, origin.y, facing);
+      motion(swell, [
+        { opacity: 0, transform: `scale(${projectileScale * .30})` },
+        { opacity: .86, transform: `scale(${projectileScale})`, offset: .6 },
+        { opacity: 0, transform: `scale(${projectileScale * 1.24})` },
+      ], prepared + 120);
+    }
+
+    destinations.forEach(({ box: target, element: cardElement }) => {
+      const dx = target.x - origin.x;
+      const dy = target.y - origin.y;
+      const distance = Math.hypot(dx, dy);
+      const rotation = Math.atan2(dy, dx);
+      const deg = rotation * 180 / Math.PI;
+      const hitAt = impactAt;
+      const sceneContext = { ...scene, special, hitAt, scale: effectScale };
+      const rasterSwarm = attack && !reduced && card.id === 'horatio' &&
+        [0, 1, 2].map((index) => window.peppermintCombatFrameSheets?.play({
+          card, kind, origin, targets:[target], impactAt, baseAttack, viewport:scene.viewport,
+          layered:true, releaseAt:210 + index * 95, amplitude:[-52, 0, 52][index],
+        })).some(Boolean);
+      const rasterAttack = attack && !reduced && card.id !== 'horatio' &&
+        window.peppermintCombatFrameSheets?.play({
+          card, kind, origin, targets:[target], impactAt, baseAttack, viewport:scene.viewport, layered:true,
+        });
+      const performed = rasterSwarm || rasterAttack || scenes.choreograph(sceneContext, target, deg, missile);
+      if (melee && distance > 12 && !reduced) {
+        const reach = Math.max(.22, 1 - Math.min(distance * .7, Math.min(origin.h, target.h) * .45) / distance);
+        const [back, bend, hold] = closeMoves[lead] || [.08, -.075, .32];
+        const flex = back * (.8 + signature % 21 / 40);
+        const feint = Math.min(70, distance * Math.abs(bend)) * Math.sign(bend) * (signature & 1 ? 1 : -1);
+        const approach = .54 + ((signature >>> 8) % 13) * .01;
+        const line = [
+          { transform: 'translate(0, 0)' },
+          { transform: `translate(${-dx * flex}px, ${-dy * flex}px)`, offset: hold },
+          { transform: `translate(${dx * reach * approach - Math.sin(rotation) * feint}px, ${dy * reach * approach + Math.cos(rotation) * feint}px)`, offset: .64 },
+          { transform: `translate(${dx * reach}px, ${dy * reach}px)`, offset: impactAt / moveDuration },
+          { transform: 'translate(0, 0)' },
+        ];
+        const contactScale = 1.04 + baseAttack * .008;
+        source?.animate?.(line.map((frame, index) => index === 3
+          ? { ...frame, transform: `${frame.transform} scale(${contactScale})`, filter: 'brightness(1.26)' }
+          : frame
+        ), { duration: moveDuration, easing: 'linear' });
+        if (weapon && !rasterAttack) {
+          const carried = svgNode('g', { class: 'combat-carried' }, layer);
+          const prop = painted(carried, weapon, origin.x, origin.y, weaponAngle);
+          motion(prop, [
+            { opacity: 0, transform: `rotate(${-spread * 2.6}deg) scale(${weaponScale * .85})` },
+            { opacity: 1, transform: `rotate(${-spread * 2}deg) scale(${weaponScale})`, offset: .44 },
+            { opacity: 1, transform: `rotate(${spread * 1.1}deg) scale(${weaponScale})`, offset: .82 },
+            { opacity: 0, transform: `rotate(${spread * 2}deg) scale(${weaponScale})` },
+          ], moveDuration);
+          motion(carried, line, moveDuration, 0, 'linear');
+        }
+      } else if (!performed && !reduced && distance > 16) {
+        const direct = projectile.curve === 0;
+        const setback = candy ? Math.min(distance * .53, 49 * weaponScale) : weapon && !direct ? Math.min(distance * .35, 34 * weaponScale) : 0;
+        const x = origin.x + Math.cos(rotation) * setback;
+        const y = origin.y + Math.sin(rotation) * setback;
+        const travelX = target.x - x;
+        const travelY = target.y - y;
+        const bend = (signature % 2 ? -1 : 1) * Math.min(candy ? 59 : 78, distance * projectile.curve);
+        const mx = travelX*.52 - Math.sin(rotation)*bend;
+        const my = travelY*.52 + Math.cos(rotation)*bend;
+        const travel = hitAt - prepared;
+        const width = (candy ? 7 : direct ? 2.8 : 4.9) * projectileScale;
+        const trace = `M${x} ${y}Q${x + mx*2 - travelX*.5} ${y + my*2 - travelY*.5} ${target.x} ${target.y}`;
+        const wakeLayers = baseAttack >= 4 ? 3 : 2;
+        for (let i = 0; i < wakeLayers; i++) {
+          const ribbon = svgNode('path', {
+            class: `combat-flight-ribbon combat-wake-${projectile.wake}${i ? ' combat-wake-core' : ''}`,
+            d: trace, pathLength: 1, stroke: i ? theme.hot : color, 'stroke-width': width * (i ? .32 : 1),
+            transform: `translate(${i * Math.sin(rotation) * 2} ${i * -Math.cos(rotation) * 2})`,
+          }, layer);
+          motion(ribbon, [
+            { opacity: 0, strokeDashoffset: 1 }, { opacity: i ? .86 : .64, strokeDashoffset: .27, offset: .64 },
+            { opacity: 0, strokeDashoffset: -.31 },
+          ], travel + 165, prepared + i * 20, 'linear');
+        }
+        const traveller = svgNode('g', {}, layer);
+        const body = painted(traveller, missile, x, y, deg);
+        body.setAttribute('transform', `scale(${projectileScale})`);
+        const swing = projectile.swing;
+        motion(body, [
+          { transform: `scale(${projectileScale * .89}) rotate(${-swing * .35}deg)` },
+          { transform: `scale(${projectileScale}) rotate(${swing * .35}deg)`, offset: .53 },
+          { transform: `scale(${projectileScale}) rotate(${swing}deg)` },
+        ], travel, prepared, 'linear');
+        motion(traveller, [
+          { opacity: 0, transform: 'translate(0, 0)' },
+          { opacity: .93, transform: `translate(${mx * .27}px, ${my * .27}px)`, offset: .14 },
+          { opacity: 1, transform: `translate(${mx}px, ${my}px)`, offset: .52 },
+          { opacity: .93, transform: `translate(${travelX}px, ${travelY}px)` },
+        ], travel, prepared, 'linear');
+        fightClock.delay(() => traveller.remove(), hitAt + 6);
+        const wakeMaterial = { leaves: 'growth', frost: 'ice', water: 'water', drops: theme.flight, smoke: 'dark', ember: 'fire' }[projectile.wake] || theme.flight;
+        const trailFragments = (candy ? 6 : 3) + Math.floor(baseAttack / 2);
+        for (let i = 0; i < trailFragments; i++) {
+          const speck = painted(layer, palette.particle(wakeMaterial, i), x, y, deg - 90);
+          const fraction = (i + 1) / (trailFragments + 1);
+          const offset = (i % 2 ? -1 : 1) * (11 + (i % 3) * 4) * projectileScale;
+          const vx = travelX * fraction - Math.sin(rotation) * bend * Math.sin(fraction * Math.PI);
+          const vy = travelY * fraction + Math.cos(rotation) * bend * Math.sin(fraction * Math.PI);
+          motion(speck, [
+            { opacity: 0, transform: `translate(${vx}px, ${vy}px) scale(.18)` },
+            { opacity: .78, transform: `translate(${vx}px, ${vy}px) scale(${.28 * projectileScale})`, offset: .2 },
+            { opacity: 0, transform: `translate(${vx - Math.sin(rotation) * offset}px, ${vy + Math.cos(rotation) * offset}px) scale(.09)` },
+          ], 310, prepared + travel * fraction);
+        }
+      } else if (reduced && attack && !melee) {
+        const body = painted(layer, missile,
+          target.x - Math.cos(rotation) * 28, target.y - Math.sin(rotation) * 28, deg);
+        body.setAttribute('transform', `scale(${projectileScale * .65})`);
+        motion(body, [{ opacity: 0 }, { opacity: .86 }, { opacity: 0 }], 380, hitAt - 275);
+      }
+
+      const rasterContact = rasterAttack && window.peppermintCombatFrameSheetManifest?.assets?.[`${card.id}:${kind}`]?.replaceContact;
+      if (!rasterContact) scenes.contactArt(sceneContext, direction.contact, target, deg);
+      if (!attack && !reduced && cardElement?.matches?.('.battle-card, .life-card')) {
+        cardElement.animate?.([
+          { filter: 'brightness(1)', transform: 'scale(1)' },
+          { filter: 'brightness(1.28)', transform: `scale(${protecting ? 1.035 : .975})` },
+          { filter: 'brightness(1)', transform: 'scale(1)' },
+        ], { duration: 390, delay: hitAt, easing: 'ease-out' });
+      }
+    });
+    try {
+      window.peppermintCombatSound.play({
+        audio, cardId: card.id, mode: direction.sound, seed: signature, strike: attack, release: prepared, impact: impactAt, baseAttack,
+        aer: theme.aer, melee, fist: Boolean(fist), finish: direction.contact, count: direction.move === 'kettles' ? 3 : 1,
+      });
+    } catch { /* Visual feedback remains available without audio. */ }
+    if (onImpact) fightClock.delay(onImpact, Math.max(0, impactAt - (clock() - startedAt)));
+    return duration;
+  }
+
+  function status(ids) {
+    if (!ids.length) return '';
+    const body = ids.map((id, index) => {
+      const [motif, color] = statusShapes[id];
+      const framePath = id === 'root' ? 'M3 82Q18 67 5 49M97 79Q83 65 95 46M14 97Q29 81 48 97Q72 80 86 97'
+        : id === 'freeze' ? 'M3 42L12 23L4 4L29 13L43 3M97 57L88 79L96 96L73 86L57 97'
+        : 'M22 4H7V27M78 4H93V27M7 74V95H22M93 74V95H78';
+      return `<g style="--combat-state:${color}" class="combat-state-${id}"><path d="${framePath}"/><g transform="translate(${15 + index * 14} 33) scale(.11)"><path d="${motifs[motif]}"/></g></g>`;
+    }).join('');
+    return `<svg class="combat-fx-status" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${body}</svg>`;
+  }
+
+  function clear() {
+    for (const layer of layers) layer.remove();
+    layers.clear();
+    window.peppermintCombatFrameSheets?.clear();
+  }
+
+  window.peppermintCombatEffects = {
+    play(options) {
+      try { return play(options); } catch { return false; }
+    },
+    status, clear, isRanged, attackImpactTime, attackResolutionTime,
+  };
+})();
+</script>
   <script src="summon-effects.js?v=fh14"></script>
-  <script src="strip-assets.js?v=fh14"></script><script src="action-pack.js?v=mm34"></script><script src="strip-battle.js?v=museum2"></script><script src="museum-cards.js"></script><script src="museum.js"></script><script src="fairy-cards.js"></script><script src="fairy.js?v=museum2"></script><script src="hero-cards.js?v=fh14"></script><script src="hero-effects.js?v=wade35"></script><script src="hero-city.js?v=museum2"></script><script src="game.js?v=mm34"></script>
+  <script src="strip-assets.js?v=fh14"></script><script src="action-pack.js?v=mm34"></script><script src="strip-battle.js?v=explore-winter1"></script><script src="museum-cards.js"></script><script src="museum.js"></script><script src="fairy-cards.js"></script><script src="fairy.js?v=museum2"></script><script src="hero-cards.js?v=fh14"></script><script src="hero-effects.js?v=wade35"></script><script src="hero-city.js?v=museum2"></script><script src="game.js?v=explore-winter1"></script>
   <script src="auth-config.js?v=fh14"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="auth.js?v=fh14"></script>
 
   <dialog id="booster-dialog" class="rules-dialog booster-dialog full-page-view" aria-labelledby="booster-title"><button class="close-dialog" id="close-boosters" type="button" aria-label="Close booster display">×</button><div class="booster-dialog-heading"><div><span class="eyebrow">CARD COLLECTION</span><h2 id="booster-title">Card Shop</h2><p>Browse booster displays, open packs, and collect cards.</p></div><div class="diamond-wallet"><span><img class="diamond-currency-icon" src="assets/ui-icons/diamond-currency.webp" alt=""/></span><div><small>YOUR DIAMONDS</small><strong id="diamond-total">100</strong></div></div></div><nav id="booster-deck-tabs" class="booster-deck-tabs" aria-label="Choose a booster display"></nav><p id="booster-message" class="booster-message" role="status" aria-live="polite"></p><section id="booster-display-panel"><div id="booster-display"></div></section><section id="booster-opening" class="booster-opening hidden" aria-live="polite"><div class="booster-open-pack-wrap"><div id="booster-pack-scene" class="booster-pack-scene"><span class="booster-pack-mouth" aria-hidden="true"></span><div id="booster-flight-stage" class="booster-flight-stage" aria-hidden="true"></div><img id="booster-opening-pack" class="booster-opening-pack" alt="Booster pack"/><img id="booster-pack-seal" class="booster-pack-seal" alt="" aria-hidden="true"/></div></div><p id="booster-opening-progress" class="booster-opening-progress">Opening pack…</p><div id="booster-pack-revealed" class="booster-pack-revealed" aria-live="polite"></div><button id="next-booster-pack" class="booster-next-pack" type="button" hidden>NEXT PACK</button><button id="skip-booster-animation" class="booster-skip-button" type="button">SKIP ANIMATION</button></section><section id="booster-results" class="booster-results" aria-live="polite"></section><div class="booster-footer-actions"><button id="open-collection" class="editor-deck-control" type="button">MY GAINED CARDS</button><button class="menu-return-button" data-return-menu="booster-dialog" type="button">BACK TO MAIN MENU</button></div></dialog>
   <dialog id="collection-dialog" class="rules-dialog booster-dialog collection-dialog" aria-labelledby="collection-title"><button class="close-dialog" id="close-collection" type="button" aria-label="Close collection">×</button><span class="eyebrow">YOUR COLLECTION</span><h2 id="collection-title">Gained Cards</h2><div id="collection-summary" class="collection-summary"></div><div id="booster-collection" class="booster-collection"></div><button class="menu-return-button" id="collection-back-to-boosters" type="button">BACK TO BOOSTERS</button></dialog>
-  <dialog id="deck-editor-dialog" class="rules-dialog deck-editor-dialog full-page-view" aria-labelledby="deck-editor-title"><button class="close-dialog" id="close-deck-editor" type="button" aria-label="Close deck editor">×</button><span class="eyebrow">STANDARD</span><h2 id="deck-editor-title">Deck Editor</h2><p>Build a 20–40 card Standard deck from cards you own.</p><div class="deck-editor-toolbar"><strong id="deck-editor-count">0 / 40 cards</strong><label>Saved deck<select id="deck-editor-slot"></select></label><button id="deck-editor-new" class="editor-deck-control" type="button">NEW DECK</button><button id="deck-editor-save" class="editor-deck-control editor-deck-save" type="button" disabled>SAVE DECK</button><button id="deck-editor-rename" class="editor-deck-control" type="button">RENAME</button><button id="deck-editor-delete" class="editor-deck-control editor-deck-delete" type="button">DELETE DECK</button><label>Card type<select id="deck-editor-type"><option value="">All types</option><option value="Fighter">Fighter</option><option value="Creature">Creature</option><option value="Action">Action</option><option value="Field">Field</option></select></label><label>Element<select id="deck-editor-element"><option value="">All elements</option><option value="Aer">Aer</option><option value="Aqua">Aqua</option><option value="Dark">Dark</option><option value="Glacial">Glacial</option><option value="Ignis">Ignis</option><option value="Mind">Mind</option><option value="Solar">Solar</option><option value="Terra">Terra</option><option value="Neutral">Neutral</option><option value="None">None</option></select></label><label>Class<select id="deck-editor-class"><option value="">All classes</option></select></label><label>Booster pack<select id="deck-editor-pack"><option value="">All packs</option><option value="academy">Academy Starter</option><option value="wild-west">Wild West</option><option value="island-paradise">Island Paradise</option><option value="living-toy">Living Toy</option><option value="winter-ball">Winter Ball</option><option value="valhalla">Valhalla</option><option value="hero-city">Hero City</option><option value="toxic-sewer">Toxic Sewer</option><option value="action-pack">Action Pack</option></select></label><label>Sort by<select id="deck-editor-sort"><option value="name">Name</option><option value="cost">Cost</option><option value="attack">Attack</option><option value="rarity">Rarity</option></select></label><label class="deck-editor-search-label">Search<input id="deck-editor-search" type="search" placeholder="Find a card"/></label><label class="deck-editor-checkbox"><input id="deck-editor-hide-unowned" type="checkbox" checked/>Hide unowned</label></div><p id="deck-editor-status" class="deck-editor-status" role="status"></p><div class="deck-editor-layout"><section class="deck-editor-owned"><h3>YOUR CARDS</h3><div id="deck-editor-cards" class="deck-editor-cards"></div></section><section class="deck-editor-current"><h3>BUILT DECK</h3><div id="deck-editor-list" class="deck-editor-list"></div></section></div><section class="ascendance-editor"><div class="ascendance-editor-heading"><div><h3>ASCENDANCE DECK</h3><p>Choose up to 12 owned Zodiac Guardians for this saved deck.</p></div><strong id="ascendance-editor-count">0 / 12 cards</strong></div><div id="ascendance-editor-list" class="ascendance-editor-list"></div></section><button class="menu-return-button" data-return-menu="deck-editor-dialog" type="button">BACK TO MAIN MENU</button></dialog>
+  <dialog id="deck-editor-dialog" class="rules-dialog deck-editor-dialog full-page-view" aria-labelledby="deck-editor-title"><button class="close-dialog" id="close-deck-editor" type="button" aria-label="Close deck editor">×</button><span class="eyebrow">STANDARD</span><h2 id="deck-editor-title">Deck Editor</h2><p>Build a 20–40 card Standard deck from cards you own.</p><div class="deck-editor-toolbar"><strong id="deck-editor-count">0 / 40 cards</strong><label>Saved deck<select id="deck-editor-slot"></select></label><button id="deck-editor-new" class="editor-deck-control" type="button">NEW DECK</button><button id="deck-editor-save" class="editor-deck-control editor-deck-save" type="button" disabled>SAVE DECK</button><button id="deck-editor-rename" class="editor-deck-control" type="button">RENAME</button><button id="deck-editor-delete" class="editor-deck-control editor-deck-delete" type="button">DELETE DECK</button><label>Card type<select id="deck-editor-type"><option value="">All types</option><option value="Fighter">Fighter</option><option value="Creature">Creature</option><option value="Action">Action</option><option value="Field">Field</option></select></label><label>Element<select id="deck-editor-element"><option value="">All elements</option><option value="Aer">Aer</option><option value="Aqua">Aqua</option><option value="Dark">Dark</option><option value="Glacial">Glacial</option><option value="Ignis">Ignis</option><option value="Mind">Mind</option><option value="Solar">Solar</option><option value="Terra">Terra</option><option value="Neutral">Neutral</option><option value="None">None</option></select></label><label>Class<select id="deck-editor-class"><option value="">All classes</option></select></label><label>Booster pack<select id="deck-editor-pack"><option value="">All packs</option><option value="academy">Academy Starter</option><option value="wild-west">Wild West</option><option value="island-paradise">Island Paradise</option><option value="living-toy">Living Toy</option><option value="winter-ball">Winter Ball</option><option value="valhalla">Valhalla</option><option value="hero-city">Hero City</option><option value="toxic-sewer">Toxic Sewer</option><option value="action-pack">Action Pack</option></select></label><label>Sort by<select id="deck-editor-sort"><option value="name">Name</option><option value="acquired">Acquired</option><option value="cost">Cost</option><option value="attack">Attack</option><option value="rarity">Rarity</option></select></label><label class="deck-editor-search-label">Search<input id="deck-editor-search" type="search" placeholder="Find a card"/></label><label class="deck-editor-checkbox"><input id="deck-editor-hide-unowned" type="checkbox" checked/>Hide unowned</label></div><p id="deck-editor-status" class="deck-editor-status" role="status"></p><div class="deck-editor-layout"><section class="deck-editor-owned"><h3>YOUR CARDS</h3><div id="deck-editor-cards" class="deck-editor-cards"></div></section><section class="deck-editor-current"><h3>BUILT DECK</h3><div id="deck-editor-list" class="deck-editor-list"></div></section></div><section class="ascendance-editor"><div class="ascendance-editor-heading"><div><h3>ASCENDANCE DECK</h3><p>Choose up to 12 owned Zodiac Guardians for this saved deck.</p></div><strong id="ascendance-editor-count">0 / 12 cards</strong></div><div id="ascendance-editor-list" class="ascendance-editor-list"></div></section><button class="menu-return-button" data-return-menu="deck-editor-dialog" type="button">BACK TO MAIN MENU</button></dialog>
 <dialog id="main-menu-dialog" class="main-menu-dialog main-menu-fullscreen" aria-labelledby="main-menu-title">
   <div class="main-menu-inner">
     <header class="main-menu-header">
@@ -186,6 +523,7 @@
       <div class="main-menu-copy"><span class="menu-kicker">THE ACADEMY IS OPEN</span><h1 id="main-menu-title">Choose your next move</h1><p>Build your deck, explore the collection, and enter the arena.</p><div class="menu-language-profile-row"><label class="menu-language-selector"><span>LANGUAGE / NYELV</span><select id="language-select" aria-label="Language / Nyelv"><option value="en">English</option><option value="hu">Magyar</option></select></label><button id="main-menu-profile" class="main-menu-profile hidden" type="button" aria-label="Account settings"><img id="main-menu-profile-image" src="assets/ui-icons/player.svg" alt=""/><span class="main-menu-profile-copy"><span>PLAYER</span><strong id="main-menu-profile-name"></strong></span></button></div></div>
     </header>
     <div class="main-menu-grid">
+      <button class="main-menu-option" id="menu-campaign" type="button"><img class="menu-option-art" src="mc-academy.png" alt=""><strong>Exploration Campaign</strong><small>Explore Palmsky City and recruit allies</small></button>
       <button class="main-menu-option menu-primary menu-battle" id="menu-battle" type="button"><img class="menu-option-art" src="assets/ui-icons/menu-play-battle.webp" alt=""/><strong>PLAY BATTLE</strong><small>Choose a battle mode</small></button>
       <button class="main-menu-option menu-editor" id="menu-editor" type="button"><img class="menu-option-art" src="assets/ui-icons/menu-deck-editor.webp" alt=""/><strong>DECK EDITOR</strong><small>Sort and build your collection deck</small></button>
       <button class="main-menu-option menu-boosters" id="menu-boosters" type="button"><img class="menu-option-art" src="assets/ui-icons/menu-card-shop.webp" alt=""/><strong>CARD SHOP</strong><small>Open packs and collect cards</small></button>
@@ -201,11 +539,11 @@
     <a class="academy-promo" href="https://store.steampowered.com/app/4414820/Peppermint_Academy/" target="_blank" rel="noopener noreferrer"><img src="assets/ui-icons/peppermint-academy-logo.webp" alt=""/><span>If you like the characters, wishlist my Visual Novel with hand-made art, <strong>Peppermint Academy</strong>.</span><span class="academy-promo-cta">WISHLIST ON STEAM ↗</span></a>
   </div>
 </dialog>
-  <script src="strip-ui.js?v=fh14"></script><script src="boosters.js?v=museum2"></script>
+  <script src="strip-ui.js?v=fh14"></script><script src="boosters.js?v=explore-winter1"></script>
   <script src="update-hu.js?v=fh14"></script><script src="museum-hu.js?v=34"></script><script src="language.js?v=fh14"></script>
   <script src="navigation.js?v=fh14"></script>
 <dialog id="news-panel" aria-label="News and patch notes"><nav><strong>News &amp; Patch Notes</strong><button data-news-jump="poses">Poses</button><button data-news-jump="cards">Cards</button><button data-news-jump="effects">VFX</button><button data-news-close aria-label="Close news">✕</button></nav><div class="news-content"></div></dialog>
-<script src="news.js?v=mm34"></script><script src="tournament.js?v=academy3"></script><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<script src="news.js?v=explore-winter1"></script><script src="tournament.js?v=explore-winter1"></script><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <filter id="sprite-focus" color-interpolation-filters="sRGB">
   <feGaussianBlur stdDeviation="1.2" result="soft"/>
   <feComposite in="SourceGraphic" in2="soft" operator="arithmetic" k2="1.85" k3="-.85"/>
@@ -215,7 +553,7 @@
   <feComposite in="SourceGraphic" in2="inner" operator="in"/>
 </filter>
 </defs></svg>
-</body>
+<script src="campaign.js?v=explore-winter1"></script></body>
 </html>
 
 
@@ -239,3 +577,8 @@
 
 
 
+<script>
+(()=>{let q=new URLSearchParams(location.search),id=q.has('editor')?'menu-editor':q.has('shop')?'menu-featured-booster':null
+if(id)window.addEventListener('DOMContentLoaded',()=>{let opened=false;function open(){if(opened)return;opened=!!window.peppermintCurrentUser;document.getElementById(id).click()}
+window.addEventListener('peppermint-auth-state',()=>{if(window.peppermintCurrentUser)open()});setTimeout(()=>{if(!opened)open()},700)})})()
+</script>
