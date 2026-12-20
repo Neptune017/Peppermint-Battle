@@ -561,12 +561,12 @@
     campaignReady:accountCollectionReady,
     explorationDecks(){
       if(!accountCollectionReady())return []
-      const legal=this.battleDeckSlots(false).filter(slot=>slot.legal)
-      if(legal.length)return legal
-      return [{id:'starter:academy',name:'Academy Starter',count:starterCards().deckList.length,legal:true,active:true}]
+      const slots=this.battleDeckSlots(false)
+      if(slots.some(slot=>slot.legal))return slots
+      return [...slots,{id:'starter:academy',name:'Academy Starter',count:starterCards().deckList.length,legal:true,active:true}]
     },
     explorationDeck(id){
-      if(!this.explorationDecks().some(slot=>slot.id===id))return null
+      if(!this.explorationDecks().some(slot=>slot.legal&&slot.id===id))return null
       return id==='starter:academy'
         ? {name:'Academy Starter',cards:starterCards().deckList,ascendance:['zodiac-guardian-kage','zodiac-guardian-ryota']}
         : this.battleDeck(id,false)

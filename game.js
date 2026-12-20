@@ -4364,10 +4364,16 @@ function updateVersusPlayer() {
     return;
   }
 
-  const previous = versusDeck.value;
+  let previous = versusDeck.value;
+  if(ratQuest&&!previous){
+    try{previous=localStorage.getItem('exploration.deck.'+user.id)}catch{}
+  }
   const slots = (ratQuest ? window.peppermintCollection?.explorationDecks() : window.peppermintCollection?.battleDeckSlots(pendingBattle?.strip)) || [];
   const options = slots.map((slot) => {
-    const option = new Option(slot.name + ' · ' + slot.count, slot.id);
+    const reason = !ratQuest || slot.legal ? '' : slot.count<20 || slot.count>40
+      ? questLang(' · 20–40 lap szükséges',' · Requires 20–40 cards')
+      : questLang(' · Csak Strip Battle',' · Strip Battle only');
+    const option = new Option(slot.name + ' · ' + slot.count + reason, slot.id);
     option.disabled = !slot.legal || slot.count < 20 || slot.count > 40;
     return option;
   });
@@ -4492,6 +4498,9 @@ versusStart.addEventListener('click', async () => {
   if(pendingBattle!==battle||!versusDialog.open)return
   pendingBattle=null
   versusDialog.close()
+  if(ratQuest&&savedDeck&&versusDeck.value!=='starter:academy'){
+    try{localStorage.setItem('exploration.deck.'+window.peppermintCurrentUser.id,versusDeck.value)}catch{}
+  }
   beginMatch({...battle,prepared:{player,partner}},savedDeck);
 });
 document.getElementById('deck-select-dialog').addEventListener('cancel', (event) => event.preventDefault());
