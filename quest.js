@@ -662,6 +662,13 @@ function costume(row,u,v,d,t,stride=0,academy=false,holding=false){
  }
  function leg(k){
   const x=k*(side?3:bear?12:9),r=side?k*s*.52:-k*.035
+  if(knight&&!side){
+   const lift=Math.max(0,k*s)
+   const height=39-7*lift
+   if(back)turn(2,x,-34,19,height,r)
+   else piece(5,x,-33,21,height-1,r,-k)
+   return
+  }
   if(academy)part(dormAtlas,dormCuts[8+view],x,-33,side?21:17,38,r)
   else if(view&&row<4)turn(side?3:2,x-(side?3:0),-34,side?24:19,39,r)
   else piece(5,x,-33,bear?24:21,38,r,toy?k:-k)

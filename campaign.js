@@ -29,7 +29,7 @@
   document.querySelectorAll('dialog[open]').forEach(d=>d.close())
   frame=document.createElement('iframe')
   frame.title='Exploration Campaign'
-  frame.src='academy.html?play&v=polish1'+(args.has('island')?'&island':'')+(args.has('spar')?'&spar='+encodeURIComponent(args.get('spar')):'')+(args.has('winter')?'&winter':'')+(args.has('toy')?'&toy':'')+(args.has('victory')?'&victory':'')
+  frame.src='academy.html?play&v=steps1'+(args.has('island')?'&island':'')+(args.has('spar')?'&spar='+encodeURIComponent(args.get('spar')):'')+(args.has('winter')?'&winter':'')+(args.has('toy')?'&toy':'')+(args.has('victory')?'&victory':'')
   frame.onload=()=>{if(frame){document.getElementById('main-menu-dialog').close();frame.contentWindow.focus()}}
   window.gameAssets?.track(new Promise(resolve=>{
    frame.addEventListener('load',resolve,{once:true})
@@ -179,7 +179,7 @@ function start(){
  update()
 }
 btn.onclick=e=>{
- e.stopPropagation();enabled=!enabled
+ e.stopPropagation();enabled=!enabled;window.duelScenes.mute(!enabled)
  try{localStorage.setItem(key,enabled?'on':'off')}catch{}
  label();if(enabled)start();else update()
  document.querySelector('#exploration-screen[open] iframe')?.contentWindow.focus()

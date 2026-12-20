@@ -163,6 +163,7 @@ el('restart').addEventListener('click',()=>setup());
 setup();
 const startLabel=versusStart.innerHTML,restartLabel=el('restart').innerHTML;
 window.setupVS=()=>{
+ if(ratQuest)tournament=false;
  const b=pendingBattle;
  el('versus-rival-deck-name').classList.remove('hidden');
  el('versus-player-character').textContent=avatarLabel(b.playerAvatar||profileResultCharacter('peppermint'));
@@ -171,7 +172,7 @@ window.setupVS=()=>{
  versusStart.innerHTML=tournament?'Draw bracket':startLabel;
  document.querySelectorAll('.vs-choice').forEach(n=>n.remove());
  el('versus-rival-art').style.visibility=tournament?'hidden':'';
- if(b.tutorialMode)return;
+ if(b.tutorialMode||ratQuest)return;
  for(const side of ['player','rival']){
  const own=side==='player',label=el(`versus-${side}-deck-name`);
  if(own&&b.collectionOnly)continue;
@@ -308,6 +309,7 @@ async function simulate(watch){
     playerProfileAvatar:players[0].avatar,playerProfileName:players[0].name,playerDeckName:null,
     attackMode:false,attackerLane:null,turn:1,maxEnergy:1,energy:1,turnEnergyCap:1,active:'player'});
    if(watch){
+     window.gameAssets?.setBattle(true);
      mainLifeChainState={player:null,opponent:null};
      battleHistory.length=0;el('battle-history-list').replaceChildren();
      window.peppermintSyncPlayerIdentity();
@@ -327,6 +329,7 @@ async function simulate(watch){
    const winner=match.simWinner?sides.indexOf(match.simWinner):Number(score(sides[1])>score(sides[0]));
    advance(players[winner]);
  }finally{
+   window.duelScenes.clear();window.gameAssets?.setBattle(false);
    window.removeEventListener('resize',fit);
    shell.style.zoom='';
    document.body.classList.remove('watching');
