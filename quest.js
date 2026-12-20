@@ -1181,6 +1181,7 @@ function withChase(){return !story.solo&&story.partner==='Chase'&&story.island>=
 function beachChase(){return room===-3&&parent.canChallengePartner(story,'Chase')}
 function atGym(a,b){return room===-2&&Math.abs(a/cityScale-220)<82&&b/cityScale<549}
 function seaTask(){
+ if(room===-13)return story.pearls===3?L('Hívd ki Brodyt a roncsnál!','Challenge Brody at the wreck!'):high?L('Chase • Ússz az arany jellel megjelölt bójához!','Chase • Swim to the buoy marked in gold.'):L('MC • Vedd fel a gyöngyöt apálykor!','MC • Collect the pearl at low tide.')
  if(!story.island)return L('Beszélj Pepperminttel az irodában!','Visit Peppermint in his office.')
  if(story.island<4)return L('Gym Shark • az állomástól balra','Gym Shark • left of the train station')
  if(story.island===4)return L('Kísérd Chase-t az Akadémiára!','Take Chase to the Academy!')
@@ -1203,7 +1204,7 @@ function seaCell(u,v){return [Math.floor(u/88),Math.floor(v/88)]}
 function onSpot(p){return p&&Math.hypot(x-coord(p[0]),y-coord(p[1]))<56}
 function resetSea(){
  const k=story.pearls||0
- high=k<3;swimmer=false
+ high=k<3;swimmer=false;seaUntil=0;step=0;held=[]
  seaPlayers=[k?pearls[k-1]:[2,8],k?buoys[k-1]:[1,8]].map(([i,j])=>({x:coord(i),y:coord(j),face:2}))
  x=seaPlayers[0].x;y=seaPlayers[0].y
 }
@@ -1260,6 +1261,8 @@ function seaHint(){
  if(room===-12)return L('↗ Öltöző és zuhany • ↓ Kijárat','↗ Locker room and showers • ↓ Exit')
  if(performance.now()<seaUntil)return seaNotice
  const k=story.pearls||0
+ if(swimmer!==high)return (high?L('Dagály • Tab → Válts Chase-re','High tide • Tab → Switch to Chase'):L('Apály • Tab → Válts MC-re','Low tide • Tab → Switch to MC'))+'  ◆ '+k+'/3'
+ if(onSpot(k===3?[17,5]:high?buoys[k]:pearls[k]))return L('Szóköz • ','Space • ')+(k===3?L('Brody kihívása','Challenge Brody'):high?L('Bója aktiválása','Activate buoy'):L('Gyöngy felvétele','Collect pearl'))
  return (swimmer?'Chase':L('Te','You'))+' • '+k+'/3  '+(k===3?L('MC → Brody','MC → Brody'):high?L('Dagály • Chase → bója','High tide • Chase → buoy'):L('Apály • MC → gyöngy','Low tide • MC → pearl'))+'   Tab ⇄   '+L('Szóköz','Space')
 }
 let showerUntil=0
@@ -1401,6 +1404,16 @@ function seaScene(t){
   for(let o=-2;o<=2;o++)oval(u+o*9,v+Math.abs(o)*3,8,16,'#ed818e','#ffc1b5')
   oval(u,v-5,14,14,'#fff2fb','#a893d5');oval(u-5,v-11,5,4,'white')
  })
+ // Keep the active objective visible in the world as well as on the map.
+ c.save()
+ c.translate(coord(target[0]),coord(target[1]))
+ const pulse=Math.sin(t*4)
+ c.strokeStyle='#ffed87';c.lineWidth=3;c.globalAlpha=.72+.22*pulse
+ c.beginPath();c.ellipse(0,0,35+4*pulse,17+2*pulse,0,0,Math.PI*2);c.stroke()
+ c.translate(0,(k===3?-172:-83)+5*pulse)
+ poly('#6c4223',-16,-4,0,14,16,-4,0,2)
+ poly('#ffe675',-14,-6,0,9,14,-6,0,-1)
+ c.restore()
  const actors=seaPlayers.map((p,i)=>({...i===+swimmer?{x,y,face}:p,i}))
  for(let p of actors.sort((a,b)=>a.y-b.y)){
   if(p.i===+swimmer)oval(p.x,p.y,31,9,'#fffda13c','#ffed82')

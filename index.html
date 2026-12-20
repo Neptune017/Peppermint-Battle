@@ -10,7 +10,7 @@
  badge.setAttribute('popover','manual')
  badge.setAttribute('role','status')
  badge.setAttribute('aria-live','polite')
- badge.style.cssText='position:fixed;inset:auto 0 calc(24px + env(safe-area-inset-bottom)) 0;margin:0 auto;width:max-content;max-width:85vw;border:0;padding:0;background:transparent;pointer-events:none;z-index:2147483647'
+ badge.style.cssText='position:fixed;inset:0;margin:auto;height:max-content;width:max-content;max-width:85vw;border:0;padding:0;background:transparent;pointer-events:none;z-index:2147483647'
  const root=badge.attachShadow({mode:'open'})
  root.innerHTML=`<style>
  .panel{display:flex;align-items:center;gap:14px;padding:12px 21px;color:#ffe8b1;background:linear-gradient(115deg,#23162bf7,#402450f7);border:1px solid #e6ba6e;border-radius:16px;box-shadow:0 6px 20px #190c2980;font:bold 16px Georgia,serif}
@@ -162,7 +162,12 @@
 #menu-campaign>small{max-width:57%}
 #exploration-screen{margin:0;padding:0;border:none;background:#160e20;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden}
 #exploration-screen iframe{width:100%;height:100%;border:0;display:block}
-</style></head>
+</style><style>
+ .mc-resonance{position:absolute;z-index:6;left:50%;top:5%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:#fff8df;background:linear-gradient(115deg,#16142df5,#392344f5);font:700 clamp(10px,1vw,15px) Georgia,serif;padding:3px 9px;border-radius:20px;border:1px solid var(--glow);box-shadow:0 0 9px var(--glow)}
+ .mc-resonance::before{content:'✦';color:var(--glow);margin-right:4px}
+ @media(prefers-reduced-motion:no-preference){.mc-resonance::before{display:inline-block;animation:mcSpark 2.4s ease-in-out infinite alternate}@keyframes mcSpark{to{transform:rotate(90deg) scale(1.3);text-shadow:0 0 7px currentColor}}}
+ #reset-card-search{background:#33243e;color:#ffe0a2;border:1px solid #d5ab66;border-radius:8px;padding:8px 14px;cursor:pointer}
+ </style></head>
 <body>
   <video id="island-paradise-background" class="field-background-video" data-field-video="ip-field" muted loop playsinline preload="none" poster="assets/backgrounds/island-paradise.webp" aria-hidden="true" tabindex="-1"><source src="assets/backgrounds/island-paradise-field-loop.webm" type="video/webm" /></video>
   <video class="field-background-video" data-field-video="ts-field" muted loop playsinline preload="none" poster="assets/backgrounds/field-toxic-sewers.webp" aria-hidden="true" tabindex="-1"><source src="assets/backgrounds/toxic-sewers-field-loop.webm" type="video/webm" /></video>
@@ -637,7 +642,7 @@
 })();
 </script>
   <script src="summon-effects.js?v=fh14"></script>
-  <script src="strip-assets.js?v=fh14"></script><script src="action-pack.js?v=mm34"></script><script src="strip-battle.js?v=island2"></script><script src="museum-cards.js"></script><script src="museum.js"></script><script src="fairy-cards.js"></script><script src="fairy.js?v=museum2"></script><script src="hero-cards.js?v=fh14"></script><script src="hero-effects.js?v=wade35"></script><script src="hero-city.js?v=museum2"></script><script src="game.js?v=island2"></script>
+  <script src="strip-assets.js?v=fh14"></script><script src="action-pack.js?v=mm34"></script><script src="strip-battle.js?v=island2"></script><script src="museum-cards.js"></script><script src="museum.js"></script><script src="fairy-cards.js"></script><script src="fairy.js?v=museum2"></script><script src="hero-cards.js?v=fh14"></script><script src="hero-effects.js?v=wade35"></script><script src="hero-city.js?v=museum2"></script><script src="game.js?v=polish1"></script>
   <script src="auth-config.js?v=fh14"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="auth.js?v=fh14"></script>
@@ -668,7 +673,7 @@
     <a class="academy-promo" href="https://store.steampowered.com/app/4414820/Peppermint_Academy/" target="_blank" rel="noopener noreferrer"><img src="assets/ui-icons/peppermint-academy-logo.webp" alt=""/><span>If you like the characters, wishlist my Visual Novel with hand-made art, <strong>Peppermint Academy</strong>.</span><span class="academy-promo-cta">WISHLIST ON STEAM ↗</span></a>
   </div>
 </dialog>
-  <script src="strip-ui.js?v=fh14"></script><script src="boosters.js?v=island2"></script>
+  <script src="strip-ui.js?v=fh14"></script><script src="boosters.js?v=polish1"></script>
   <script src="update-hu.js?v=fh14"></script><script src="museum-hu.js?v=34"></script><script src="language.js?v=fh14"></script>
   <script src="navigation.js?v=fh14"></script>
 <dialog id="news-panel" aria-label="News and patch notes"><nav><strong>News &amp; Patch Notes</strong><button data-news-jump="poses">Poses</button><button data-news-jump="cards">Cards</button><button data-news-jump="effects">VFX</button><button data-news-close aria-label="Close news">✕</button></nav><div class="news-content"></div></dialog>
@@ -682,7 +687,7 @@
   <feComposite in="SourceGraphic" in2="inner" operator="in"/>
 </filter>
 </defs></svg>
-<script src="campaign.js?v=scribble1"></script></body>
+<script src="campaign.js?v=polish1"></script></body>
 </html>
 
 

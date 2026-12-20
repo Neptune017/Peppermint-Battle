@@ -720,7 +720,16 @@
       if (slot) editorDraft = copyDeck(slot);
     }
     const cards = window.peppermintCollection.listOwnedCards();
-    const query = document.getElementById('deck-editor-search').value.trim().toLowerCase();
+    const input=document.getElementById('deck-editor-search')
+    const hu=window.peppermintLanguage?.get()==='hu'
+    const fold=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'')
+    const words=fold(input.value).trim().split(/\s+/).filter(Boolean)
+    function matches(card){
+      if(!words.length)return true
+      const fields=[card.title,card.name,displayedCardName(card),displayedCardType(card),card.element,card.role,card.ability].filter(Boolean)
+      const text=fold(fields.map(v=>v+' '+(window.peppermintLanguage?.translate(v)||'')).join(' '))
+      return words.every(w=>text.includes(w))
+    }
     const sortSelect = document.getElementById('deck-editor-sort');
     const acquired = sortSelect.querySelector('[value="acquired"]');
     acquired.textContent = window.peppermintLanguage?.get() === 'hu' ? 'Megszerzés ideje' : 'Acquired';
@@ -740,7 +749,7 @@
     const filters = { type: document.getElementById('deck-editor-type').value, element: document.getElementById('deck-editor-element').value, role: document.getElementById('deck-editor-class').value, pack: document.getElementById('deck-editor-pack').value };
     const cardPacks = (card) => card.id==='mc-island'?['island-paradise']:card.id==='mc-winter'?['winter-ball']:card.id==='mc-toy'?['living-toy']:DECKS.filter((entry) => visiblePack(entry.id).some((item) => item.id === card.id)).map((entry) => entry.id);
     const hideUnowned = document.getElementById('deck-editor-hide-unowned').checked;
-    const shown = cards.filter((card) => (!hideUnowned || card.owned > 0) && (`${card.title} ${card.name || card.title}`.toLowerCase().includes(query) || (window.peppermintLanguage?.translate(`${card.title} ${card.name || card.title}`) || '').toLowerCase().includes(query)) && (!filters.type || displayedCardType(card) === filters.type) && (!filters.element || card.element === filters.element) && (!filters.role || (card.role || '') === filters.role) && (!filters.pack || (filters.pack === 'academy' ? cardPacks(card).length === 0 : cardPacks(card).includes(filters.pack))));
+    const shown = cards.filter((card) => (!hideUnowned || card.owned > 0) && matches(card) && (!filters.type || displayedCardType(card) === filters.type) && (!filters.element || card.element === filters.element) && (!filters.role || (card.role || '') === filters.role) && (!filters.pack || (filters.pack === 'academy' ? cardPacks(card).length === 0 : cardPacks(card).includes(filters.pack))));
     const deck = editorDraft?.cards || [];
     const slotSelect = document.getElementById('deck-editor-slot');
     const draftOption = new Option(editorDraft?.id ? 'Choose a saved deck' : editorDraft?.name || 'Choose a saved deck', '');
@@ -765,7 +774,14 @@
     document.getElementById('deck-editor-cards').innerHTML = shown.map((card) => {
       const unavailable = !ready || !editorDraft || !card.owned || deck.length >= 40 || card.inDeck >= card.deckLimit;
       return `<article class="editor-card ${unavailable ? 'cannot-add' : ''}" draggable="${!unavailable}" data-editor-drag-add="${card.id}" ${cardPreviewAttrs(card)}><img src="${ActionPack.crop(card)}" alt="" loading="lazy"/><div class="editor-card-info"><small>${card.title} · ${displayedCardType(card)} · ${card.attack ?? 0} ATK · ${card.cost} Mana</small><strong>${displayedCardName(card)}</strong><span>Owned ${card.owned} · In deck ${card.inDeck} / ${card.deckLimit}</span><button type="button" data-editor-card="${card.id}" data-editor-delta="1" ${unavailable ? 'disabled' : ''}>ADD CARD</button>${cardReviewButton(card)}</div></article>`;
-    }).join('') || '<p class="editor-empty">No cards match this search.</p>';
+    }).join('') || '<div class="editor-empty"><p>'+(hu?'Nincs találat a megadott feltételekkel.':'No cards match these filters.')+'</p><button type="button" id="reset-card-search">'+(hu?'Szűrők törlése':'Clear filters')+'</button></div>';
+    document.getElementById('reset-card-search')?.addEventListener('click',()=>{
+      input.value=''
+      for(const key of ['type','element','class','pack'])document.getElementById('deck-editor-'+key).value=''
+      document.getElementById('deck-editor-hide-unowned').checked=false
+      renderDeckEditor()
+      input.focus()
+    })
     const ascCards = window.peppermintCollection.listOwnedAscendance();
     const ascDeck = editorDraft?.ascendance || [];
     document.getElementById('ascendance-editor-count').textContent = `${ascDeck.length} / 12 cards`;

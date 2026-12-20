@@ -640,8 +640,15 @@ function newPlayer(isAI, deckId, savedDeck = null, randomizeAvatar = false, form
     const swimIndex=deck.findIndex(c=>c.id==='ip-swim-dont-sink');
     if(swimIndex>=0)opening.push(deck.splice(swimIndex,1)[0]);
   }
+  let reservedHero
+  if(!isAI&&!ally&&ratQuest&&!sparring){
+    const heroId=islandQuest?'mc-island':winterQuest?'mc-winter':'mc-toy'
+    const pos=deck.findIndex(c=>c.id===heroId)
+    if(pos>=0)reservedHero=deck.splice(pos,1)[0]
+  }
   const lifeCards = formationMode ? Array(LANE_COUNT).fill(null) : deck.splice(0, 4);
   const hand = shuffleDeck([...opening, ...deck.splice(0, 5 - opening.length)]);
+  if(reservedHero)hand.push(reservedHero)
   return { bodyDeck, avatar: rival?.card || null, hand, deck, transformationDeck, life: { middle: lifeCards.slice(0, 3), main: lifeCards[3] ?? null, familiars: [null, null, null] }, lanes: Array(formationMode ? 2 * LANE_COUNT : LANE_COUNT).fill(null), destroyed: [], isAI };
 }
 function beginMatch({ cup=false, playerDeckId, opponentDeckId, collectionOnly, tutorialMode, formationMode = false, strip = false, stripAccount, playerAvatar, opponent }, savedDeck) {
@@ -674,8 +681,10 @@ function beginMatch({ cup=false, playerDeckId, opponentDeckId, collectionOnly, t
  }
  if(ratQuest&&!sparring){
  const heroId=islandQuest?'mc-island':winterQuest?'mc-winter':'mc-toy',worldId=islandQuest?'ip-field':winterQuest?'christmas-mall':'toy-store'
- const openingHero=cloneCard(explorationCards().find(card=>card.id===heroId))
- match.player.hand.push(openingHero)
+ // A custom deck can already contain the unique trial hero.
+ if(!match.player.hand.some(card=>card.id===heroId)){
+  match.player.hand.push(cloneCard(explorationCards().find(card=>card.id===heroId)))
+ }
  setSharedField(match.player,worldId,cloneCard(allCardCatalog().find(card=>card.id===worldId)))
  }
   match.playerDeckName = savedDeck?.name;
@@ -1094,8 +1103,8 @@ function attackBreakdown(card, owner, { attacking = false, defending = false, ta
   const index = owner.lanes.indexOf(card);
   if(index>=0 && ['mc-academy','mc-toy','mc-winter','mc-island'].includes(card.id)){
     const title=card.title
-    const bonus=owner.hand.filter(item=>item.title===title).length
-    if(bonus){attack+=bonus;reasons.push(title+' in hand');addModifier(bonus,title+' in hand')}
+    const bonus=heroHandBonus(card,owner)
+    if(bonus){attack+=bonus;reasons.push(title+questLang(' a kézben',' in hand'));addModifier(bonus,title+questLang(' a kézben',' in hand'))}
   }
   // Shooter class matchups must use the Fighter being attacked, not the
   // Shooter's facing lane. Outside an attack, show the facing-lane matchup.
@@ -1173,7 +1182,13 @@ function attackBreakdown(card, owner, { attacking = false, defending = false, ta
   return { total: Math.max(0, attack), change: attack - card.attack, reasons, sources: [...new Set(sources)], modifiers };
 }
 function effectiveAttack(card, owner, context) { return attackBreakdown(card, owner, context).total; }
+function heroHandBonus(card,owner){
+ return owner.hand.reduce((n,item)=>n+Number(item.title===card.title),0)
+}
 function laneMarkup(card, index, side, isActive) {
+  const hue={'mc-academy':'#ffd877','mc-toy':'#ff89cd','mc-winter':'#98ddff','mc-island':'#57f2ce'}[card?.id]
+  const boost=hue?heroHandBonus(card,match[side]):0
+  const emblem=boost?'<span class="mc-resonance" style="--glow:'+hue+'">+'+boost+' ATK</span>':''
   const laneClasses = ['lane'];
   if (card) laneClasses.push('has-card');
   if (side === 'opponent' && card && pendingAiSummons.has(card.instance)) laneClasses.push('ai-summon-pending');
@@ -1185,7 +1200,7 @@ function laneMarkup(card, index, side, isActive) {
   if (side === 'opponent' && match.attackMode && match.attackerLane !== null && canTargetLane(match.player.lanes[match.attackerLane], match.attackerLane, match.opponent, index)) laneClasses.push('attack-target');
   const contents = card ? cardMarkup(card, side === 'opponent', true) : '<span class="empty-mark">＋</span>';
   const targetMark = '<span class="target-mark" aria-hidden="true">⌖</span>';
-  return `<div class="${laneClasses.join(' ')}" data-side="${side}" data-lane="${index}"${match.formationMode ? ' role="group" aria-label="' + (side === 'player' ? 'Your ' : 'Rival ') + battleZoneLabel(index) + '"' : ''}>${match.formationMode ? '' : '<span class="lane-label">LANE 0' + (index + 1) + '</span>'}${targetMark}${contents}</div>`;
+  return `<div class="${laneClasses.join(' ')}" data-side="${side}" data-lane="${index}"${match.formationMode ? ' role="group" aria-label="' + (side === 'player' ? 'Your ' : 'Rival ') + battleZoneLabel(index) + '"' : ''}>${match.formationMode ? '' : '<span class="lane-label">LANE 0' + (index + 1) + '</span>'}${targetMark}${contents}${emblem}</div>`;
 }
 function formationAttackTotal(owner) {
   return owner.lanes.reduce((total, card) => total + (isBattleCard(card) ? effectiveAttack(card, owner) : 0), 0);
@@ -1230,6 +1245,17 @@ function syncFieldBackground() {
 sewerMotionPreference.addEventListener('change', syncFieldBackground);
 document.addEventListener('visibilitychange', syncFieldBackground);
 
+const lastHeroBoost=new WeakMap()
+function pulseHeroBonuses(){
+  for(const badge of document.querySelectorAll('.mc-resonance')){
+    const lane=badge.closest('.lane')
+    const card=match[lane.dataset.side].lanes[+lane.dataset.lane]
+    const before=lastHeroBoost.get(card)
+    lastHeroBoost.set(card,badge.textContent)
+    if(before===badge.textContent||window.matchMedia('(prefers-reduced-motion: reduce)').matches)continue
+    badge.animate?.([{scale:'.84',opacity:.45},{scale:'1.22',filter:'brightness(1.7)'},{scale:'1',opacity:1}],{duration:480,easing:'ease-out'})
+  }
+}
 function render() { if(match.simulating)return;
   if (!match.player || !match.opponent) return;
   hideCardTooltip();
@@ -1241,6 +1267,7 @@ function render() { if(match.simulating)return;
     board.innerHTML = match.formationMode ? '' : match[side].lanes.map((card, index) =>
       laneMarkup(card, index, side, side === 'player' && match.active === 'player')).join('');
   }
+  if(!match.formationMode)pulseHeroBonuses()
   const formationBoard = document.getElementById('formation-board');
   const fieldZone = document.getElementById('field-zone');
   formationBoard.classList.toggle('hidden', !match.formationMode);
